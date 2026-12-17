@@ -231,13 +231,12 @@ export default function Page() {
         throw new Error('La pregunta no puede estar vacía.')
       }
 
-      if (newPoints <= 0) {
+      if (!Number.isInteger(newPoints) || newPoints <= 0) {
         throw new Error('Los puntos deben ser mayores que 0.')
       }
 
-      if (newOptions.some((option) => !option.text.trim())) {
-        throw new Error('Todas las opciones deben tener texto.')
-      }
+      if (newOptions.some((option) => !option.text.trim())) throw new Error('Todas las opciones deben tener texto.')
+      if (new Set(newOptions.map(o=>o.text.trim().toLocaleLowerCase('es-MX'))).size !== newOptions.length) throw new Error('Las opciones no pueden repetirse.')
 
       const correctOptions = newOptions.filter(
         (option) => option.correct
@@ -368,13 +367,13 @@ export default function Page() {
         throw new Error('La pregunta no puede estar vacía.')
       }
 
-      if (question.points <= 0) {
+      if (!Number.isInteger(question.points) || question.points <= 0) {
         throw new Error('Los puntos deben ser mayores que 0.')
       }
 
-      if (question.options.length === 0) {
-        throw new Error('La pregunta debe tener opciones.')
-      }
+      if (question.options.length === 0) throw new Error('La pregunta debe tener opciones.')
+      if (question.options.some(o=>!o.text.trim())) throw new Error('Todas las opciones deben tener texto.')
+      if (new Set(question.options.map(o=>o.text.trim().toLocaleLowerCase('es-MX'))).size !== question.options.length) throw new Error('Las opciones no pueden repetirse.')
 
       const correctOptions = question.options.filter(
         (option) => option.correct

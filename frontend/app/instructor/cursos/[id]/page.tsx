@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import AuthGuard from '@/components/AuthGuard'
 import { supabase } from '@/lib/supabase'
 import { mensajeError } from '@/lib/errors'
+import { cargarAccesoCurso } from '@/lib/course-access'
 
 type Course = {
   id: string
@@ -38,6 +39,8 @@ export default function Page() {
         setLoading(false)
         return
       }
+      const acceso = await cargarAccesoCurso(courseId)
+      if (!acceso.allowed) { setError('Curso no encontrado o no tienes acceso.'); setLoading(false); return }
 
       const { data, error } = await supabase
         .from('courses')
@@ -45,7 +48,6 @@ export default function Page() {
           'id, title, slug, description, image_url, published'
         )
         .eq('id', courseId)
-        .eq('instructor_id', user.id)
         .maybeSingle()
 
       if (error) {

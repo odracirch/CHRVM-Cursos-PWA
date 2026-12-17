@@ -1,1 +1,20 @@
-{"name":"CHRVM Cursos","short_name":"CHRVM","start_url":"/","display":"standalone","background_color":"#ffffff","theme_color":"#1d4ed8","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
+{
+  "id": "/",
+  "name": "CHRVM Cursos",
+  "short_name": "CHRVM",
+  "description": "Cursos en línea con evaluaciones y constancias",
+  "lang": "es-MX",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0056d2",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

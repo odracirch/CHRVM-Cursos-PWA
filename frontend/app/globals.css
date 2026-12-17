@@ -51,3 +51,7 @@ input:focus, select:focus, textarea:focus {
 }
 .chrvm-input:focus { border-color:var(--chrvm-blue); box-shadow:0 0 0 3px rgba(0,86,210,.16); }
 .chrvm-input::placeholder { color:#6b7280; }
+
+:focus-visible{outline:3px solid #0056d2;outline-offset:2px}
+img{max-width:100%}
+.break-anywhere{overflow-wrap:anywhere}

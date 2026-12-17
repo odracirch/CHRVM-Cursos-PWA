@@ -56,6 +56,7 @@ export default function Page() {
   }, [])
 
   async function updateRole(userId: string, role: string) {
+    if (!window.confirm(`¿Cambiar el rol de esta cuenta a ${role}?`)) return
     setActionLoading(`role-${userId}`)
     setError('')
 
@@ -81,6 +82,7 @@ export default function Page() {
   }
 
   async function updateActive(userId: string, active: boolean) {
+    if (!window.confirm(active?'¿Activar esta cuenta?':'¿Desactivar esta cuenta? No podrá usar la plataforma.')) return
     setActionLoading(`active-${userId}`)
     setError('')
 

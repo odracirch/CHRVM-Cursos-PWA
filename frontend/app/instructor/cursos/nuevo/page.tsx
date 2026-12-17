@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import AuthGuard from '@/components/AuthGuard'
 import { supabase } from '@/lib/supabase'
 import { mensajeError } from '@/lib/errors'
+import { normalizarSlug, esUrlHttp } from '@/lib/validation'
 
 type Category = {
   id: string
@@ -18,6 +19,7 @@ function NuevoCursoPage() {
   const [title, setTitle] = useState('')
   const [slug, setSlug] = useState('')
   const [description, setDescription] = useState('')
+  const [imageUrl, setImageUrl] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [published, setPublished] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -79,6 +81,7 @@ function NuevoCursoPage() {
       return
     }
 
+    if (!esUrlHttp(imageUrl)) { setError('La URL de imagen debe empezar con http:// o https://.'); return }
     setLoading(true)
 
     try {
@@ -96,8 +99,9 @@ function NuevoCursoPage() {
         .from('courses')
         .insert({
           title: title.trim(),
-          slug: slug.trim(),
+          slug: normalizarSlug(slug),
           description: description.trim() || null,
+          image_url: imageUrl.trim() || null,
           category_id: categoryId || null,
           instructor_id: user.id,
           published,
@@ -194,6 +198,7 @@ function NuevoCursoPage() {
             />
           </div>
 
+          <div><label className="block text-sm font-bold mb-2" htmlFor="course-image">URL de portada</label><input id="course-image" type="url" value={imageUrl} onChange={(event)=>setImageUrl(event.target.value)} className="chrvm-input" placeholder="https://…" /></div>
           <div>
             <label className="block text-sm font-bold mb-2">
               Categoría

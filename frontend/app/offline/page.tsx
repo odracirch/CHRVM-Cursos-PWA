@@ -1,0 +1,1 @@
+export default function Offline(){return <main className="mx-auto max-w-2xl px-4 py-16 text-center"><h1 className="text-3xl font-bold">Sin conexión</h1><p className="mt-3 text-slate-600">CHRVM necesita internet para cargar tus cursos y guardar tu progreso. Vuelve a intentarlo cuando recuperes señal.</p></main>}

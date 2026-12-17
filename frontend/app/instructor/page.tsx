@@ -16,6 +16,7 @@ export default function Page() {
   const router = useRouter()
   const [courses, setCourses] = useState<Course[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   async function logout() {
     await supabase.auth.signOut()
@@ -33,11 +34,11 @@ export default function Page() {
         return
       }
 
-      const { data } = await supabase
-        .from('courses')
-        .select('id, title, published')
-        .eq('instructor_id', user.id)
-        .order('title', { ascending: true })
+      const { data: profile } = await supabase.from('profiles').select('rol').eq('id',user.id).maybeSingle()
+      let query = supabase.from('courses').select('id, title, published').order('title',{ascending:true})
+      if (profile?.rol !== 'admin') query = query.eq('instructor_id', user.id)
+      const { data, error } = await query
+      if (error) setError('No se pudieron cargar tus cursos. Intenta de nuevo.')
 
       setCourses(data ?? [])
       setLoading(false)
@@ -115,7 +116,7 @@ export default function Page() {
                 Cargando...
               </p>
             </div>
-          ) : courses.length === 0 ? (
+          ) : error ? (<div role="alert" className="card mt-4 border-red-200 bg-red-50 p-6 text-red-700">{error}</div>) : courses.length === 0 ? (
             <div className="card p-6 mt-4">
               <p className="text-slate-500">
                 No tienes cursos asignados.

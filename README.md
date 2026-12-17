@@ -51,8 +51,9 @@ evaluaciones con RPC en servidor y constancias verificables por folio.
 3. Opcional: ejecuta `supabase/seed.sql` para categorías de ejemplo.
 4. En **Authentication → URL Configuration** configura:
    - Site URL: tu dominio de Vercel, por ejemplo `https://tu-sitio.vercel.app`
-   - Redirect URL: `https://tu-sitio.vercel.app/auth/callback`
-   - Para desarrollo local agrega también `http://localhost:3000/auth/callback`.
+   - Redirect URLs: `https://tu-sitio.vercel.app/auth/callback` y `https://tu-sitio.vercel.app/restablecer-password`
+   - Para desarrollo local agrega también `http://localhost:3000/auth/callback` y `http://localhost:3000/restablecer-password`.
+   - Usa un Supabase separado para Preview/pruebas; nunca reutilices las variables de producción en Preview si no quieres compartir datos.
 5. En **Project Settings → API** copia la URL del proyecto, la llave
    publicable/anon y, solo para el servidor, la llave `service_role`.
 
@@ -98,7 +99,7 @@ La llave publicable puede estar en el navegador; la seguridad depende de RLS.
 
 ## Desarrollo local o Termux
 
-Requiere Node.js 20 o superior.
+Requiere Node.js 22 LTS o superior.
 
 ```bash
 cd frontend

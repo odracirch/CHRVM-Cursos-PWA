@@ -5,6 +5,7 @@ import AdminBackButton from '@/components/AdminBackButton'
 import { supabase } from '@/lib/supabase'
 import { FormEvent, useEffect, useState } from 'react'
 import { mensajeError } from '@/lib/errors'
+import { normalizarSlug, esUrlHttp } from '@/lib/validation'
 
 type Course = {
   id: string
@@ -39,7 +40,7 @@ const emptyForm = {
   image_url: '',
   category_id: '',
   instructor_id: '',
-  published: true,
+  published: false,
 }
 
 export default function Page() {
@@ -58,7 +59,7 @@ export default function Page() {
 
     const { data, error } = await supabase
       .from('courses')
-      .select('*')
+      .select('id,title,slug,description,image_url,instructor_id,category_id,published,created_at,updated_at')
       .order('created_at', { ascending: false })
 
     if (error) {
@@ -140,17 +141,17 @@ export default function Page() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    if (!form.title.trim() || !form.slug.trim()) {
-      setError('El título y el slug son obligatorios.')
-      return
-    }
+    if (!form.title.trim() || !normalizarSlug(form.slug)) { setError('El título y el slug son obligatorios.'); return }
+    if (!esUrlHttp(form.image_url)) { setError('La URL de imagen debe empezar con http:// o https://.'); return }
+    const instructor = instructors.find(i=>i.id===form.instructor_id)
+    if (form.published && (!form.category_id || !instructor || instructor.activo===false)) { setError('Para publicar, asigna categoría e instructor activo.'); return }
 
     setSaving(true)
     setError('')
 
     const payload = {
       title: form.title.trim(),
-      slug: form.slug.trim(),
+      slug: normalizarSlug(form.slug),
       description: form.description.trim() || null,
       image_url: form.image_url.trim() || null,
       category_id: form.category_id ? Number(form.category_id) : null,
@@ -180,6 +181,7 @@ export default function Page() {
   }
 
   async function togglePublished(course: Course) {
+    if (!window.confirm(course.published?'¿Ocultar este curso del catálogo?':'¿Publicar este curso para los alumnos?')) return
     setError('')
 
     const { error } = await supabase

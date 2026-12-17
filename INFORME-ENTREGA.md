@@ -1,16 +1,12 @@
 # CHRVM Cursos — Informe de entrega, fase 1
 
 Fecha: 16 de diciembre de 2026  
-Alcance: copia comercial privada, segura e instalable en preparación.  
-No se subió nada a GitHub, Vercel ni Supabase y no se usaron secretos reales.
+Alcance: versión 0.9.0 en rama segura `comercial-fase-1`, con Preview en Vercel.  
+Producción (`main`) no fue modificada. El Preview comparte la base Supabase actual, por lo que no deben hacerse pruebas destructivas ahí. No se aplicó SQL nuevo al Supabase real.
 
 ## Resultado
 
-Se creó una copia limpia separada del original en:
-
-`~/workspace/chrvm-commercial/CHRVM-Cursos-Comercial/`
-
-El proyecto original no fue modificado. La copia excluye `node_modules`, `.next`,
+La copia de trabajo vive en la rama `comercial-fase-1` del repositorio. El proyecto original en producción no fue modificado. La copia excluye `node_modules`, `.next`,
 `tsconfig.tsbuildinfo` y secretos. La arquitectura se mantiene gratuita:
 Next.js/React/TypeScript/Tailwind + Supabase + Vercel.
 
@@ -203,3 +199,8 @@ la migración de instalación nueva sin reconciliar diferencias.
 4. Reducir advertencias de lint y duplicación admin/instructor.
 5. Decidir pagos (Mercado Pago/Stripe) y estrategia de video antes de prometer
    una academia lista para vender cursos.
+
+
+## Revisión integral 0.9.0
+
+Ver `CHANGELOG.md`. La revisión corrigió errores de estudiante, instructor, admin, SQL de instalación nueva, PWA, Docker y documentación. Sigue pendiente la auditoría del Supabase real y la prueba de instalación limpia antes de venderlo como terminado.

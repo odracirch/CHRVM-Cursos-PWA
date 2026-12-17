@@ -36,13 +36,10 @@ export default function Page() {
         return
       }
 
-      const { data, error } = await supabase
-        .from('courses')
-        .select(
-          'id, title, slug, description, image_url, instructor_id, published'
-        )
-        .eq('instructor_id', user.id)
-        .order('title', { ascending: true })
+      const { data: profile } = await supabase.from('profiles').select('rol').eq('id',user.id).maybeSingle()
+      let query = supabase.from('courses').select('id, title, slug, description, image_url, instructor_id, published').order('title',{ascending:true})
+      if (profile?.rol !== 'admin') query = query.eq('instructor_id', user.id)
+      const { data, error } = await query
 
       if (error) {
         console.error(error)

@@ -6,6 +6,8 @@ import { useEffect, useState } from 'react'
 import AuthGuard from '@/components/AuthGuard'
 import { supabase } from '@/lib/supabase'
 import { mensajeError } from '@/lib/errors'
+import { normalizarSlug, esUrlHttp } from '@/lib/validation'
+import { cargarAccesoCurso } from '@/lib/course-access'
 
 type Category = {
   id: string
@@ -17,6 +19,7 @@ type Course = {
   title: string
   slug: string
   description: string | null
+  image_url: string | null
   category_id: string | null
   published: boolean | null
 }
@@ -41,6 +44,7 @@ function EditarCursoPage() {
   const [title, setTitle] = useState('')
   const [slug, setSlug] = useState('')
   const [description, setDescription] = useState('')
+  const [imageUrl, setImageUrl] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [published, setPublished] = useState(false)
 
@@ -65,16 +69,17 @@ function EditarCursoPage() {
         setLoading(false)
         return
       }
+      const acceso = await cargarAccesoCurso(courseId)
+      if (!acceso.allowed) { setError('Curso no encontrado o no tienes acceso.'); setLoading(false); return }
 
       const [courseResult, categoriesResult] = await Promise.all([
         supabase
           .from('courses')
           .select(
-            'id, title, slug, description, category_id, published',
+            'id, title, slug, description, image_url, category_id, published',
           )
           .eq('id', courseId)
-          .eq('instructor_id', user.id)
-          .maybeSingle(),
+            .maybeSingle(),
 
         supabase
           .from('courses_category')
@@ -107,7 +112,7 @@ function EditarCursoPage() {
       setCourse(data)
       setTitle(data.title)
       setSlug(data.slug)
-      setDescription(data.description ?? '')
+      setDescription(data.description ?? ''); setImageUrl(data.image_url ?? '')
       setCategoryId(data.category_id ?? '')
       setPublished(data.published ?? false)
       setCategories(categoriesResult.data ?? [])
@@ -147,6 +152,7 @@ function EditarCursoPage() {
       return
     }
 
+    if (!esUrlHttp(imageUrl)) { setError('La URL de imagen debe empezar con http:// o https://.'); return }
     setSaving(true)
 
     try {
@@ -154,8 +160,9 @@ function EditarCursoPage() {
         .from('courses')
         .update({
           title: title.trim(),
-          slug: slug.trim(),
+          slug: normalizarSlug(slug),
           description: description.trim() || null,
+          image_url: imageUrl.trim() || null,
           category_id: categoryId || null,
           published,
         })
@@ -260,6 +267,7 @@ function EditarCursoPage() {
               />
             </div>
 
+            <div><label className="block text-sm font-bold mb-2" htmlFor="course-image">URL de portada</label><input id="course-image" type="url" value={imageUrl} onChange={(event)=>setImageUrl(event.target.value)} className="chrvm-input" placeholder="https://…" /></div>
             <div>
               <label className="block text-sm font-bold mb-2">
                 Categoría

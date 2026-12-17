@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import AuthGuard from '@/components/AuthGuard'
 import { mensajeError } from '@/lib/errors'
+import { esUrlHttp } from '@/lib/validation'
 
 type Profile = {
   id: string
@@ -66,6 +67,9 @@ export default function Page() {
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault()
 
+    if (!profile) { setError('Primero debe cargar tu perfil. Recarga la página e intenta de nuevo.'); return }
+    if (!nombre.trim()) { setError('El nombre no puede quedar vacío.'); return }
+    if (!esUrlHttp(avatarUrl)) { setError('La URL del avatar debe empezar con http:// o https://.'); return }
     setSaving(true)
     setMessage('')
     setError('')
@@ -127,11 +131,11 @@ export default function Page() {
           ) : (
             <form onSubmit={saveProfile} className="space-y-6">
               <div>
-                <label className="block text-sm font-semibold mb-2">
+                <label htmlFor="perfil-nombre" className="block text-sm font-semibold mb-2">
                   Nombre
                 </label>
 
-                <input
+                <input id="perfil-nombre"
                   type="text"
                   value={nombre}
                   onChange={(e) => setNombre(e.target.value)}
@@ -141,11 +145,11 @@ export default function Page() {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold mb-2">
+                <label htmlFor="perfil-apellidos" className="block text-sm font-semibold mb-2">
                   Apellidos
                 </label>
 
-                <input
+                <input id="perfil-apellidos"
                   type="text"
                   value={apellidos}
                   onChange={(e) => setApellidos(e.target.value)}
@@ -154,11 +158,11 @@ export default function Page() {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold mb-2">
+                <label htmlFor="perfil-email" className="block text-sm font-semibold mb-2">
                   Email
                 </label>
 
-                <input
+                <input id="perfil-email"
                   type="email"
                   value={profile?.email || ''}
                   disabled
@@ -171,11 +175,11 @@ export default function Page() {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold mb-2">
+                <label htmlFor="perfil-avatar" className="block text-sm font-semibold mb-2">
                   URL de avatar
                 </label>
 
-                <input
+                <input id="perfil-avatar"
                   type="url"
                   value={avatarUrl}
                   onChange={(e) => setAvatarUrl(e.target.value)}
@@ -208,20 +212,20 @@ export default function Page() {
               </div>
 
               {error && (
-                <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
                   {error}
                 </div>
               )}
 
               {message && (
-                <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-700">
+                <div role="status" className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-700">
                   {message}
                 </div>
               )}
 
               <button
                 type="submit"
-                disabled={saving}
+                disabled={saving || !profile}
                 className="bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white px-6 py-3 rounded-xl font-semibold"
               >
                 {saving ? 'Guardando...' : 'Guardar cambios'}

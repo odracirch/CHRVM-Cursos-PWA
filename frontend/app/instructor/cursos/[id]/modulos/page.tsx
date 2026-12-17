@@ -6,6 +6,7 @@ import AuthGuard from '@/components/AuthGuard'
 import { supabase } from '@/lib/supabase'
 import { FormEvent, useEffect, useState } from 'react'
 import { mensajeError } from '@/lib/errors'
+import { cargarAccesoCurso } from '@/lib/course-access'
 
 type Course = {
   id: string
@@ -51,16 +52,15 @@ export default function Page() {
 
       if (userError || !user) {
         setError('No se pudo identificar al usuario autenticado.')
-        setCourse(null)
-        setModules([])
-        return
+        setCourse(null); setModules([]); return
       }
+      const acceso = await cargarAccesoCurso(courseId)
+      if (!acceso.allowed) { setError('Curso no encontrado o no tienes acceso.'); setCourse(null); setModules([]); return }
 
       const { data: courseData, error: courseError } = await supabase
         .from('courses')
         .select('id, title, published')
         .eq('id', courseId)
-        .eq('instructor_id', user.id)
         .single()
 
       if (courseError) {
@@ -204,12 +204,10 @@ export default function Page() {
       return
     }
 
-    const { data, error } = await supabase
-      .from('courses')
-      .update({ published: nextPublished })
-      .eq('id', courseId)
-      .eq('instructor_id', user.id)
-      .select('id, title, published')
+    const { data: profile } = await supabase.from('profiles').select('rol').eq('id',user.id).maybeSingle()
+    let updateQuery = supabase.from('courses').update({ published: nextPublished }).eq('id', courseId)
+    if (profile?.rol !== 'admin') updateQuery = updateQuery.eq('instructor_id', user.id)
+    const { data, error } = await updateQuery.select('id, title, published')
 
     if (error) {
       console.error('ERROR UPDATE CURSO:', error)

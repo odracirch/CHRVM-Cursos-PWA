@@ -95,7 +95,7 @@ export default async function LessonPage({
       courseOwner?.instructor_id === user.id)
 
   if (!canAccess) {
-    redirect(`/cursos`)
+    redirect(`/cursos/${curso.slug}?acceso=inscripcion`)
   }
 
   const { data: modulosCurso, error: modulosError } = await supabase
@@ -151,9 +151,14 @@ export default async function LessonPage({
       ? lecciones[indiceActual + 1]
       : null
 
+  const videoUrl = leccion.video_url?.trim() ?? ''
+  const youtubeId = videoUrl.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/)?.[1]
+  const vimeoId = videoUrl.match(/vimeo\.com\/(\d+)/)?.[1]
+  const embedUrl = youtubeId ? `https://www.youtube-nocookie.com/embed/${youtubeId}` : vimeoId ? `https://player.vimeo.com/video/${vimeoId}` : null
+
   return (
 
-    <main className="max-w-4xl mx-auto px-4 py-10">
+    <main className="mx-auto max-w-6xl px-4 py-10">
       <Link
         href={`/curso/${curso.id}`}
         className="text-blue-600 font-semibold"
@@ -166,7 +171,7 @@ export default async function LessonPage({
           {modulo.title}
         </p>
 
-        <h1 className="text-4xl md:text-5xl font-black mt-2">
+        <h1 className="mt-2 break-words text-4xl font-bold md:text-5xl">
           {leccion.title}
         </h1>
 
@@ -184,19 +189,15 @@ export default async function LessonPage({
           </p>
         )}
 
-        {leccion.video_url && (
-          <div className="mb-8">
-            <video
-              controls
-              className="w-full rounded-xl"
-              src={leccion.video_url}
-            />
+        {videoUrl && (
+          <div className="mb-8 overflow-hidden rounded-xl bg-black">
+            {embedUrl ? <iframe title={`Video: ${leccion.title}`} src={embedUrl} className="aspect-video w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen /> : <video controls preload="metadata" className="aspect-video w-full" src={videoUrl} />}
           </div>
         )}
 
         <div className="prose max-w-none">
           {leccion.content ? (
-            <div className="whitespace-pre-wrap">
+            <div className="whitespace-pre-wrap break-words">
               {leccion.content}
             </div>
           ) : (
@@ -214,7 +215,8 @@ export default async function LessonPage({
         </div>
       </article>
 
-      <div className="flex justify-between items-center gap-4 mt-8">
+      <nav aria-label="Temario del curso" className="card mt-8 p-6"><h2 className="text-xl font-bold">Temario</h2><ol className="mt-4 space-y-2">{lecciones.map((item,index)=><li key={item.id}><Link aria-current={item.id===leccion.id?'page':undefined} href={`/curso/${curso.id}/leccion/${item.id}`} className={`block rounded px-3 py-2 ${item.id===leccion.id?'bg-blue-50 font-bold text-[#0056d2]':'hover:bg-slate-50'}`}>{index+1}. {item.title}</Link></li>)}</ol></nav>
+      <div className="flex flex-wrap justify-between items-center gap-4 mt-8">
         <Link
           href={`/curso/${curso.id}`}
           className="border border-slate-300 bg-white px-5 py-3 rounded-xl font-semibold"

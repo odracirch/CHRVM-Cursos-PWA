@@ -16,6 +16,8 @@ function LoginForm() {
   const searchParams = useSearchParams()
   const next = searchParams.get('next')
   const safeNext = next?.startsWith('/') && !next.startsWith('//') ? next : null
+  const errorParam = searchParams.get('error')
+  const initialError = errorParam === 'inactivo' ? 'Tu cuenta está desactivada. Contacta al administrador.' : errorParam === 'perfil' ? 'No encontramos tu perfil. Contacta al administrador.' : errorParam ? 'No se pudo completar la confirmación. Intenta iniciar sesión o solicita un enlace nuevo.' : ''
 
   async function go(e: React.FormEvent) {
     e.preventDefault()
@@ -43,12 +45,21 @@ function LoginForm() {
       const { data: profile, error: profileError } =
         await supabase
           .from('profiles')
-          .select('rol')
+          .select('rol, activo')
           .eq('id', data.user.id)
           .maybeSingle()
 
-      if (profileError) {
-        throw new Error(mensajeError(profileError))
+      if (profileError || !profile) {
+        await supabase.auth.signOut()
+        throw new Error('No encontramos tu perfil. Contacta al administrador.')
+      }
+      if (profile.activo === false) {
+        await supabase.auth.signOut()
+        throw new Error('Tu cuenta está desactivada. Contacta al administrador.')
+      }
+      if (!['admin','instructor','estudiante'].includes(profile.rol)) {
+        await supabase.auth.signOut()
+        throw new Error('Tu cuenta tiene un rol no válido. Contacta al administrador.')
       }
 
       if (safeNext) {
@@ -90,8 +101,9 @@ function LoginForm() {
           onSubmit={go}
           className="space-y-4 mt-6"
         >
-          <input
-            className="w-full border rounded-lg p-3"
+          <label className="block text-sm font-semibold" htmlFor="login-email">Correo electrónico</label>
+          <input id="login-email"
+            className="chrvm-input"
             placeholder="Correo electrónico"
             type="email"
             value={email}
@@ -102,8 +114,9 @@ function LoginForm() {
             required
           />
 
-          <input
-            className="w-full border rounded-lg p-3"
+          <label className="block text-sm font-semibold" htmlFor="login-password">Contraseña</label>
+          <input id="login-password"
+            className="chrvm-input"
             placeholder="Contraseña"
             type="password"
             value={password}
@@ -134,9 +147,9 @@ function LoginForm() {
         </p>
 
 
-        {err && (
-          <div className="text-red-600 text-sm mt-4">
-            {err}
+        {(err || initialError) && (
+          <div role="alert" className="text-red-600 text-sm mt-4">
+            {err || initialError}
           </div>
         )}
 

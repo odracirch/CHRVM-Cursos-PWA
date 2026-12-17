@@ -109,6 +109,7 @@ export default function Page() {
               .from('lessons')
               .select('id, module_id')
               .in('module_id', moduleIds)
+              .eq('published', true)
 
           if (lessonsError) throw lessonsError
 
@@ -166,10 +167,8 @@ export default function Page() {
           return {
             id: enrollment.id,
             course_id: enrollment.course_id,
-            progress_percentage: calculatedProgress,
-            completed:
-              calculatedProgress >= 100 ||
-              enrollment.completed,
+            progress_percentage: Number(enrollment.progress_percentage) || calculatedProgress,
+            completed: enrollment.completed === true,
             course:
               courses?.find(
                 (course) => course.id === enrollment.course_id,
@@ -214,6 +213,7 @@ export default function Page() {
               'id, evaluation_id, grade, passed, created_at',
             )
             .in('evaluation_id', evaluationIds)
+            .eq('user_id', user.id)
             .order('created_at', {
               ascending: false,
             })
@@ -269,7 +269,7 @@ export default function Page() {
       : 0
 
   return (
-    <AuthGuard roles={['estudiante']}>
+    <AuthGuard roles={['admin','instructor','estudiante']}>
       <main className="max-w-6xl mx-auto px-4 py-10">
         <Link
           href="/dashboard"

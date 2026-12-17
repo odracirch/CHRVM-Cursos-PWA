@@ -5,6 +5,7 @@ import AdminBackButton from '@/components/AdminBackButton'
 import { supabase } from '@/lib/supabase'
 import { FormEvent, useEffect, useState } from 'react'
 import { mensajeError } from '@/lib/errors'
+import { normalizarSlug } from '@/lib/validation'
 
 type Category = {
   id: number
@@ -73,7 +74,7 @@ export default function Page() {
 
     const name = form.name.trim()
     const description = form.description.trim()
-    const slug = form.slug.trim()
+    const slug = normalizarSlug(form.slug || form.name)
 
     if (!name || !description || !slug) {
       setError('Nombre, descripción y slug son obligatorios.')

@@ -14,6 +14,7 @@ type Course = {
   image_url: string | null
   published: boolean
   category_id: string | number | null
+  instructor_id: string | null
 }
 
 type Module = {
@@ -45,6 +46,7 @@ export default function CursoPage() {
   const [modules, setModules] = useState<Module[]>([])
   const [lessons, setLessons] = useState<Lesson[]>([])
   const [enrolled, setEnrolled] = useState(false)
+  const [hasAccess, setHasAccess] = useState(false)
   const [progress, setProgress] = useState(0)
   const [completed, setCompleted] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -63,14 +65,14 @@ export default function CursoPage() {
         } = await supabase.auth.getUser()
 
         if (!user) {
-          window.location.href = '/login'
+          window.location.href = `/login?next=${encodeURIComponent(`/curso/${courseId}`)}`
           return
         }
 
         const { data: courseData, error: courseError } = await supabase
           .from('courses')
           .select(
-            'id, title, slug, description, image_url, published, category_id'
+            'id, title, slug, description, image_url, published, category_id, instructor_id'
           )
           .eq('id', courseId)
           .eq('published', true)
@@ -105,9 +107,11 @@ export default function CursoPage() {
           .eq('course_id', courseId)
           .maybeSingle()
 
-        if (enrollmentError) {
-          console.error('Error consultando inscripción:', enrollmentError)
-        }
+        if (enrollmentError) throw enrollmentError
+        const { data: profile, error: profileError } = await supabase.from('profiles').select('rol, activo').eq('id', user.id).maybeSingle()
+        if (profileError || !profile || profile.activo === false) throw new Error('Tu cuenta no está activa. Contacta al administrador.')
+        const access = Boolean(enrollment) || profile.rol === 'admin' || (profile.rol === 'instructor' && courseData.instructor_id === user.id)
+        if (mounted) setHasAccess(access)
 
         if (enrollment) {
           const enrollmentData = enrollment as Enrollment
@@ -221,6 +225,7 @@ export default function CursoPage() {
     )
   }
 
+  if (!hasAccess) return <main className="mx-auto max-w-3xl px-4 py-14"><div className="card p-8 text-center"><h1 className="text-3xl font-bold">{course.title}</h1><p className="mt-3 text-slate-600">Necesitas inscribirte para ver las lecciones y guardar tu progreso.</p><Link href={`/cursos/${course.slug}`} className="chrvm-primary mt-6 inline-block">Ver curso e inscribirme</Link></div></main>
   const moduleCount = modules.length
   const lessonCount = lessons.length
 
@@ -273,7 +278,7 @@ export default function CursoPage() {
             )}
           </div>
 
-          {progress < 100 && (
+          {enrolled && progress < 100 && (
             <div className="mt-6 rounded-xl border border-blue-200 bg-blue-50 p-4">
               <p className="font-bold text-blue-800">
                 🔒 Evaluación final
@@ -346,7 +351,7 @@ export default function CursoPage() {
         </div>
       </section>
 
-      {progress >= 100 && (
+      {enrolled && progress >= 100 && (
         <div className="mt-8 flex justify-center">
           <Link
             href={`/curso/${course.id}/evaluacion`}

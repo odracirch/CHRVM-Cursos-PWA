@@ -44,6 +44,8 @@ export default function MisCursosPage() {
           return
         }
 
+        const { data: profile } = await supabase.from('profiles').select('activo').eq('id',user.id).maybeSingle()
+        if (!profile || profile.activo === false) { await supabase.auth.signOut(); router.replace('/login?error=inactivo'); return }
         const { data: enrollments, error: enrollmentsError } =
           await supabase
             .from('enrollments')

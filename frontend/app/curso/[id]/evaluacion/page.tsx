@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import AuthGuard from '@/components/AuthGuard'
 import { supabase } from '@/lib/supabase'
+import { mensajeError } from '@/lib/errors'
 
 type Option = {
   option_id: string
@@ -60,9 +61,12 @@ function EvaluationContent() {
         await supabase
           .from('evaluations')
           .select(
-            'id, title, description, minimum_pass_percentage'
+            'id, title, description, minimum_pass_percentage, published'
           )
           .eq('course_id', courseId)
+          .eq('published', true)
+          .order('created_at', { ascending: true })
+          .limit(1)
           .maybeSingle()
 
       if (evaluationError) {
@@ -84,6 +88,18 @@ function EvaluationContent() {
       }
 
       setEvaluation(evaluationData)
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) { setError('Debes iniciar sesión para realizar la evaluación.'); setLoading(false); return }
+      const [{ data: enrollment }, { data: attempts }] = await Promise.all([
+        supabase.from('enrollments').select('progress_percentage, completed').eq('user_id',user.id).eq('course_id',courseId).maybeSingle(),
+        supabase.from('evaluation_attempts').select('id, grade, passed, created_at').eq('user_id',user.id).eq('evaluation_id',evaluationData.id).order('created_at',{ascending:false})
+      ])
+      if (!enrollment) { setError('Necesitas inscribirte en el curso para realizar la evaluación.'); setLoading(false); return }
+      if (!enrollment.completed && Number(enrollment.progress_percentage) < 100) { setError('Completa el 100% del curso antes de realizar la evaluación.'); setLoading(false); return }
+      setAttemptsUsed(attempts?.length ?? 0)
+      const passedAttempt = attempts?.find((a)=>a.passed)
+      if (passedAttempt) { setResult({attempt_id:passedAttempt.id, grade:Number(passedAttempt.grade), passed:true}); setLoading(false); return }
+      if ((attempts?.length ?? 0) >= MAX_ATTEMPTS) { setError('Has alcanzado el máximo de 3 intentos para esta evaluación.'); setLoading(false); return }
 
       const { data, error: questionsError } =
         await supabase.rpc(
@@ -124,11 +140,11 @@ function EvaluationContent() {
           }
         }
 
-        grouped[row.question_id].options.push({
-          option_id: row.option_id,
-          option_text: row.option_text,
-          option_position: row.option_position,
-        })
+        if (Array.isArray(row.options)) {
+          for (const option of row.options) grouped[row.question_id].options.push(option)
+        } else if (row.option_id) {
+          grouped[row.question_id].options.push({ option_id: row.option_id, option_text: row.option_text, option_position: row.option_position })
+        }
       }
 
       const orderedQuestions =
@@ -204,8 +220,7 @@ function EvaluationContent() {
         error
       )
       setError(
-        error.message ||
-          'No se pudo enviar la evaluación.'
+        mensajeError(error, 'No se pudo enviar la evaluación.')
       )
       setSending(false)
       return
@@ -301,6 +316,9 @@ function EvaluationContent() {
               </Link>
             )}
 
+            {!result.passed && attemptsUsed < MAX_ATTEMPTS && (
+              <button onClick={() => { setResult(null); setAnswers({}); setError('') }} className="bg-[#0056d2] hover:bg-[#00419e] text-white px-6 py-3 rounded font-semibold">Intentar de nuevo ({MAX_ATTEMPTS-attemptsUsed} restantes)</button>
+            )}
             <button
               onClick={() => router.push(`/curso/${courseId}`)}
               className="bg-slate-200 hover:bg-slate-300 text-slate-800 px-6 py-3 rounded-xl font-semibold"
@@ -338,7 +356,7 @@ function EvaluationContent() {
 
         <div className="mt-5 bg-blue-50 border border-blue-100 rounded-xl p-4">
           <p className="text-blue-800 font-medium">
-            Responde las {questions.length} preguntas.
+            Responde las {questions.length} preguntas. Intentos usados: {attemptsUsed} de {MAX_ATTEMPTS}.
             Necesitas obtener al menos{' '}
             {evaluation?.minimum_pass_percentage}% para aprobar.
           </p>
@@ -360,7 +378,7 @@ function EvaluationContent() {
       <div className="space-y-6">
 
         {questions.map((question, index) => (
-          <div
+          <fieldset
             key={question.question_id}
             className="card p-6"
           >
@@ -382,30 +400,20 @@ function EvaluationContent() {
                   option.option_id
 
                 return (
-                  <button
+                  <label
                     key={option.option_id}
-                    type="button"
-                    onClick={() =>
-                      selectAnswer(
-                        question.question_id,
-                        option.option_id
-                      )
-                    }
-                    className={`w-full text-left border rounded-xl p-4 transition ${
-                      selected
-                        ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-200'
-                        : 'border-slate-200 hover:border-blue-400 hover:bg-slate-50'
-                    }`}
+                    className={`flex cursor-pointer items-start gap-3 border rounded-xl p-4 transition ${selected ? 'border-[#0056d2] bg-blue-50 ring-2 ring-blue-200' : 'border-slate-200 hover:border-blue-400 hover:bg-slate-50'}`}
                   >
+                    <input type="radio" name={`question-${question.question_id}`} value={option.option_id} checked={selected} onChange={() => selectAnswer(question.question_id, option.option_id)} className="mt-1" />
                     <span className="font-medium">
                       {option.option_text}
                     </span>
-                  </button>
+                  </label>
                 )
               })}
 
             </div>
-          </div>
+          </fieldset>
         ))}
 
       </div>
@@ -442,7 +450,7 @@ function EvaluationContent() {
 
 export default function Page() {
   return (
-    <AuthGuard roles={['estudiante']}>
+    <AuthGuard roles={['admin','instructor','estudiante']}>
       <EvaluationContent />
     </AuthGuard>
   )

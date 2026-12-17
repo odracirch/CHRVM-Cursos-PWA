@@ -34,6 +34,7 @@ export default async function CursoPage({ params }: { params: Promise<{ slug: st
     categoria = data
   }
 
+  const { data: evaluacion } = await supabase.from('evaluations').select('id').eq('course_id',curso.id).eq('published',true).limit(1).maybeSingle()
   let enrolled = false
   if (user) {
     const { data: enrollment } = await supabase.from('enrollments').select('id').eq('user_id', user.id).eq('course_id', curso.id).maybeSingle()
@@ -54,8 +55,8 @@ export default async function CursoPage({ params }: { params: Promise<{ slug: st
             <div className="mt-7 flex flex-wrap gap-3 text-sm font-semibold text-slate-700">
               <span className="rounded-full bg-white px-4 py-2 shadow-sm">En línea</span>
               <span className="rounded-full bg-white px-4 py-2 shadow-sm">A tu ritmo</span>
-              <span className="rounded-full bg-white px-4 py-2 shadow-sm">Evaluación final</span>
-              <span className="rounded-full bg-white px-4 py-2 shadow-sm">Constancia verificable</span>
+              {evaluacion && <span className="rounded-full bg-white px-4 py-2 shadow-sm">Evaluación final</span>}
+              {evaluacion && <span className="rounded-full bg-white px-4 py-2 shadow-sm">Constancia verificable</span>}
             </div>
           </div>
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -69,7 +70,7 @@ export default async function CursoPage({ params }: { params: Promise<{ slug: st
               <div className="[&_button]:w-full">
                 {enrolled ? <Link href={`/curso/${curso.id}`} className="chrvm-primary mt-6 w-full">Continuar curso</Link> : <EnrollButton courseId={curso.id} />}
               </div>
-              {!user && <p className="mt-4 text-center text-sm text-slate-600">¿Ya tienes cuenta? <Link href="/login" className="font-bold text-[#0056d2] hover:underline">Inicia sesión</Link></p>}
+              {!user && <p className="mt-4 text-center text-sm text-slate-600">¿Ya tienes cuenta? <Link href={`/login?next=${encodeURIComponent(`/cursos/${curso.slug}`)}`} className="font-bold text-[#0056d2] hover:underline">Inicia sesión</Link></p>}
             </div>
           </div>
         </div>
@@ -103,7 +104,7 @@ export default async function CursoPage({ params }: { params: Promise<{ slug: st
           </section>
           <section id="constancia" className="scroll-mt-28 border-t border-slate-200 py-9">
             <h2 className="text-3xl font-bold">Obtén una constancia verificable</h2>
-            <p className="mt-4 max-w-3xl text-lg leading-relaxed text-slate-600">Al completar el curso y su evaluación, podrás recibir una constancia con folio para verificar su autenticidad.</p>
+            <p className="mt-4 max-w-3xl text-lg leading-relaxed text-slate-600">{evaluacion ? 'Al completar el curso y aprobar su evaluación, podrás recibir una constancia con folio para verificar su autenticidad.' : 'Este curso todavía no tiene evaluación final publicada, por lo que aún no emite constancia.'}</p>
           </section>
         </div>
 
@@ -113,8 +114,8 @@ export default async function CursoPage({ params }: { params: Promise<{ slug: st
             <li>✓ Acceso en línea</li>
             <li>✓ Aprendizaje a tu ritmo</li>
             <li>✓ Progreso guardado</li>
-            <li>✓ Evaluación final</li>
-            <li>✓ Constancia verificable</li>
+            {evaluacion && <li>✓ Evaluación final</li>}
+            {evaluacion && <li>✓ Constancia verificable</li>}
           </ul>
           <Link href="/cursos" className="mt-7 inline-block font-bold text-[#0056d2] hover:underline">← Explorar otros cursos</Link>
         </aside>

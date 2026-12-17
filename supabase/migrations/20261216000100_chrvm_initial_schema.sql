@@ -25,7 +25,7 @@ create table if not exists public.profiles (
   email text,
   rol text not null default 'estudiante'
     check (rol in ('estudiante', 'instructor', 'admin')),
-  avatar_url text,
+  avatar_url text check (avatar_url is null or avatar_url ~ '^https?://'),
   activo boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -45,7 +45,7 @@ create table if not exists public.courses (
   title text not null check (length(trim(title)) > 0),
   slug text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   description text,
-  image_url text,
+  image_url text check (image_url is null or image_url ~ '^https?://'),
   category_id bigint references public.courses_category(id) on delete set null,
   instructor_id uuid references public.profiles(id) on delete set null,
   published boolean not null default false,
@@ -69,7 +69,7 @@ create table if not exists public.lessons (
   title text not null check (length(trim(title)) > 0),
   description text,
   content text,
-  video_url text,
+  video_url text check (video_url is null or video_url ~ '^https?://'),
   position integer not null default 1 check (position >= 0),
   duration_minutes integer not null default 0 check (duration_minutes >= 0),
   published boolean not null default false,
@@ -177,6 +177,7 @@ create index if not exists lessons_module_position_idx on public.lessons(module_
 create index if not exists enrollments_course_idx on public.enrollments(course_id);
 create index if not exists lesson_progress_lesson_idx on public.lesson_progress(lesson_id);
 create index if not exists evaluations_course_idx on public.evaluations(course_id);
+create unique index if not exists evaluations_one_published_per_course_idx on public.evaluations(course_id) where published = true;
 create index if not exists evaluation_questions_evaluation_idx on public.evaluation_questions(evaluation_id, position);
 create index if not exists evaluation_options_question_idx on public.evaluation_options(question_id, position);
 create index if not exists evaluation_attempts_user_evaluation_idx on public.evaluation_attempts(user_id, evaluation_id, created_at desc);
@@ -290,6 +291,14 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
+create or replace function public.sync_profile_email()
+returns trigger language plpgsql security definer set search_path = public
+as $$ begin update public.profiles set email = new.email where id = new.id; return new; end $$;
+drop trigger if exists on_auth_user_email_updated on auth.users;
+create trigger on_auth_user_email_updated after update of email on auth.users
+  for each row when (old.email is distinct from new.email)
+  execute function public.sync_profile_email();
+
 create or replace function public.protect_profile_privileges()
 returns trigger language plpgsql security definer set search_path = public
 as $$
@@ -365,10 +374,50 @@ begin
   return new;
 end $$;
 
+create or replace function public.lesson_progress_normalize()
+returns trigger language plpgsql set search_path = public
+as $$ begin
+  if new.completed = true and new.completed_at is null then new.completed_at := now();
+  elsif new.completed = false then new.completed_at := null; end if;
+  return new;
+end $$;
+drop trigger if exists lesson_progress_normalize_trigger on public.lesson_progress;
+create trigger lesson_progress_normalize_trigger before insert or update on public.lesson_progress
+  for each row execute function public.lesson_progress_normalize();
 drop trigger if exists lesson_progress_recalculate_trigger on public.lesson_progress;
 create trigger lesson_progress_recalculate_trigger
   after insert or update or delete on public.lesson_progress
   for each row execute function public.lesson_progress_recalculate();
+
+create or replace function public.recalculate_course_enrollments()
+returns trigger language plpgsql security definer set search_path = public
+as $$
+declare v_course_id uuid; r record;
+begin
+  if tg_table_name = 'lessons' then
+    v_course_id := public.course_id_for_lesson(coalesce(new.id, old.id));
+    -- Si la lección cambió de módulo, recalcular también el curso anterior.
+    if tg_op = 'UPDATE' and old.module_id is distinct from new.module_id then
+      for r in select user_id from public.enrollments where course_id = (select course_id from public.modules where id = old.module_id) loop
+        perform public.recalculate_enrollment_progress(r.user_id, (select course_id from public.modules where id = old.module_id));
+      end loop;
+    end if;
+  else
+    v_course_id := coalesce(new.course_id, old.course_id);
+  end if;
+  if v_course_id is not null then
+    for r in select user_id from public.enrollments where course_id = v_course_id loop
+      perform public.recalculate_enrollment_progress(r.user_id, v_course_id);
+    end loop;
+  end if;
+  return coalesce(new, old);
+end $$;
+drop trigger if exists lessons_recalculate_progress_trigger on public.lessons;
+create trigger lessons_recalculate_progress_trigger after insert or update or delete on public.lessons
+  for each row execute function public.recalculate_course_enrollments();
+drop trigger if exists modules_recalculate_progress_trigger on public.modules;
+create trigger modules_recalculate_progress_trigger after update or delete on public.modules
+  for each row execute function public.recalculate_course_enrollments();
 
 -- -----------------------------------------------------------------------------
 -- RPC existentes usadas por el frontend (4)
@@ -379,7 +428,9 @@ returns table (
   question text,
   points numeric,
   question_position integer,
-  options jsonb
+  option_id uuid,
+  option_text text,
+  option_position integer
 ) language plpgsql stable security definer set search_path = public
 as $$
 declare v_course_id uuid; v_published boolean;
@@ -395,15 +446,11 @@ begin
     raise exception 'La evaluación todavía no está publicada.';
   end if;
   return query
-  select q.id, q.question, q.points, q.position,
-    coalesce(jsonb_agg(jsonb_build_object(
-      'option_id', o.id, 'option_text', o.text, 'option_position', o.position
-    ) order by o.position) filter (where o.id is not null), '[]'::jsonb)
+  select q.id, q.question, q.points, q.position, o.id, o.text, o.position
   from public.evaluation_questions q
-  left join public.evaluation_options o on o.question_id = q.id
+  join public.evaluation_options o on o.question_id = q.id
   where q.evaluation_id = p_evaluation_id
-  group by q.id, q.question, q.points, q.position
-  order by q.position;
+  order by q.position, o.position;
 end $$;
 
 create or replace function public.submit_evaluation(
@@ -429,6 +476,13 @@ begin
     raise exception 'Debes estar inscrito en el curso.';
   end if;
   if not v_published then raise exception 'La evaluación todavía no está publicada.'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text || ':' || p_evaluation_id::text, 0));
+  if not exists (select 1 from public.enrollments where user_id = auth.uid() and course_id = v_course_id and (completed = true or progress_percentage >= 100)) then
+    raise exception 'Completa el 100% del curso antes de realizar la evaluación.';
+  end if;
+  if exists (select 1 from public.evaluation_attempts where user_id = auth.uid() and evaluation_id = p_evaluation_id and passed = true) then
+    raise exception 'Ya aprobaste esta evaluación.';
+  end if;
 
   select count(*) into v_attempts from public.evaluation_attempts
   where user_id = auth.uid() and evaluation_id = p_evaluation_id;
@@ -472,6 +526,68 @@ begin
   returning id into v_attempt_id;
   return query select v_attempt_id, v_grade, v_passed;
 end $$;
+
+
+create or replace function public.issue_certificate(p_course_id uuid)
+returns table (id uuid, user_id uuid, course_id uuid, folio text, issued_at timestamptz)
+language plpgsql security definer set search_path = public
+as $$
+declare v_existing public.certificates%rowtype; v_folio text;
+begin
+  if auth.uid() is null then raise exception 'Debes iniciar sesión.'; end if;
+  select * into v_existing from public.certificates where user_id = auth.uid() and course_id = p_course_id;
+  if found then return query select v_existing.id, v_existing.user_id, v_existing.course_id, v_existing.folio, v_existing.issued_at; return; end if;
+  if not exists (select 1 from public.enrollments e join public.profiles p on p.id=e.user_id where e.user_id=auth.uid() and e.course_id=p_course_id and p.activo=true and (e.completed=true or e.progress_percentage>=100)) then
+    raise exception 'Completa el curso antes de emitir la constancia.';
+  end if;
+  if exists (select 1 from public.evaluations ev where ev.course_id=p_course_id and ev.published=true)
+     and not exists (select 1 from public.evaluation_attempts a join public.evaluations ev on ev.id=a.evaluation_id where a.user_id=auth.uid() and ev.course_id=p_course_id and ev.published=true and a.passed=true) then
+    raise exception 'Aprueba la evaluación final antes de emitir la constancia.';
+  end if;
+  loop
+    v_folio := 'CHRVM-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,16));
+    begin
+      return query insert into public.certificates(user_id,course_id,folio) values(auth.uid(),p_course_id,v_folio)
+        returning certificates.id, certificates.user_id, certificates.course_id, certificates.folio, certificates.issued_at;
+      return;
+    exception when unique_violation then
+      select * into v_existing from public.certificates where user_id=auth.uid() and course_id=p_course_id;
+      if found then return query select v_existing.id,v_existing.user_id,v_existing.course_id,v_existing.folio,v_existing.issued_at; return; end if;
+    end;
+  end loop;
+end $$;
+
+create or replace function public.verify_certificate(p_folio text)
+returns table (folio text, issued_at timestamptz, student_name text, course_title text)
+language sql stable security definer set search_path = public
+as $$
+  select c.folio, c.issued_at,
+    trim(coalesce(p.nombre,'') || ' ' || coalesce(p.apellidos,'')),
+    co.title
+  from public.certificates c
+  join public.profiles p on p.id = c.user_id
+  join public.courses co on co.id = c.course_id
+  where c.folio = trim(p_folio)
+  limit 1
+$$;
+
+create or replace function public.protect_certificate_request_update()
+returns trigger language plpgsql security definer set search_path = public
+as $$
+begin
+  if auth.uid() is not null and not public.is_admin() then
+    if new.user_id <> old.user_id or new.course_id <> old.course_id
+       or new.instructor_id is distinct from old.instructor_id
+       or old.status <> 'pending' or new.status <> 'sent' then
+      raise exception 'Solo puedes marcar una solicitud pendiente como enviada.';
+    end if;
+    new.sent_at := now();
+  end if;
+  return new;
+end $$;
+drop trigger if exists certificate_requests_protect_update on public.certificate_requests;
+create trigger certificate_requests_protect_update before update on public.certificate_requests
+  for each row execute function public.protect_certificate_request_update();
 
 create or replace function public.admin_update_user_role(
   target_user_id uuid, new_role text
@@ -532,6 +648,10 @@ grant execute on function public.get_evaluation_questions(uuid) to authenticated
 grant execute on function public.submit_evaluation(uuid, jsonb) to authenticated;
 grant execute on function public.admin_update_user_role(uuid, text) to authenticated;
 grant execute on function public.admin_set_user_active(uuid, boolean) to authenticated;
+revoke all on function public.issue_certificate(uuid) from public;
+revoke all on function public.verify_certificate(text) from public;
+grant execute on function public.issue_certificate(uuid) to authenticated;
+grant execute on function public.verify_certificate(text) to anon, authenticated;
 
 -- -----------------------------------------------------------------------------
 -- RLS y privilegios
@@ -550,14 +670,21 @@ alter table public.evaluation_attempts enable row level security;
 alter table public.certificates enable row level security;
 alter table public.certificate_requests enable row level security;
 
-revoke all on all tables in schema public from anon, authenticated;
-grant select, insert, update, delete on all tables in schema public to authenticated;
-grant usage, select on all sequences in schema public to authenticated;
--- Público: catálogo y verificación de constancias. En profiles/certificates se
--- conceden solo columnas no sensibles (sin email) a anon.
+-- Privilegios solo sobre las tablas CHRVM; nunca sobre todo el esquema public.
+revoke all on public.profiles, public.courses_category, public.courses,
+  public.modules, public.lessons, public.enrollments, public.lesson_progress,
+  public.evaluations, public.evaluation_questions, public.evaluation_options,
+  public.evaluation_attempts, public.certificates, public.certificate_requests
+  from anon, authenticated;
+grant select, insert, update, delete on public.profiles, public.courses_category,
+  public.courses, public.modules, public.lessons, public.enrollments,
+  public.lesson_progress, public.evaluations, public.evaluation_questions,
+  public.evaluation_options, public.evaluation_attempts, public.certificates,
+  public.certificate_requests to authenticated;
+grant usage, select on sequence public.courses_category_id_seq to authenticated;
+-- Público: solo catálogo. La constancia se verifica con verify_certificate(folio),
+-- sin permitir listar folios, alumnos ni cursos por API.
 grant select on public.courses_category, public.courses to anon;
-grant select (id, nombre, apellidos) on public.profiles to anon;
-grant select (id, user_id, course_id, folio, issued_at) on public.certificates to anon;
 
 -- profiles
 drop policy if exists profiles_select on public.profiles;
@@ -569,9 +696,6 @@ using (
     where e.user_id = profiles.id and public.is_course_instructor(e.course_id)
   )
 );
-drop policy if exists profiles_public_certificate_name on public.profiles;
-create policy profiles_public_certificate_name on public.profiles for select to anon
-using (exists (select 1 from public.certificates cert where cert.user_id = profiles.id));
 drop policy if exists profiles_insert_own on public.profiles;
 create policy profiles_insert_own on public.profiles for insert to authenticated
 with check (id = auth.uid() and rol = 'estudiante' and activo = true);
@@ -635,6 +759,7 @@ drop policy if exists enrollments_insert_own_published on public.enrollments;
 create policy enrollments_insert_own_published on public.enrollments for insert to authenticated
 with check (
   user_id = auth.uid() and progress_percentage = 0 and completed = false
+  and exists (select 1 from public.profiles p where p.id = auth.uid() and p.activo = true)
   and exists (select 1 from public.courses c where c.id = course_id and c.published = true)
 );
 drop policy if exists enrollments_update_admin on public.enrollments;
@@ -703,8 +828,6 @@ using (
 drop policy if exists certificates_select_access on public.certificates;
 create policy certificates_select_access on public.certificates for select to authenticated
 using (user_id = auth.uid() or public.can_manage_course(course_id));
-drop policy if exists certificates_public_verify on public.certificates;
-create policy certificates_public_verify on public.certificates for select to anon using (true);
 drop policy if exists certificates_admin_write on public.certificates;
 create policy certificates_admin_write on public.certificates for all to authenticated
 using (public.is_admin()) with check (public.is_admin());
@@ -720,6 +843,7 @@ create policy certificate_requests_insert_own on public.certificate_requests for
 with check (
   user_id = auth.uid() and status = 'pending'
   and public.is_enrolled(course_id)
+  and exists (select 1 from public.certificates cert where cert.user_id = auth.uid() and cert.course_id = course_id)
   and instructor_id is not distinct from (
     select instructor_id from public.courses where id = course_id
   )

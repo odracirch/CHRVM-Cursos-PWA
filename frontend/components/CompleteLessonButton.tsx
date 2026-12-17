@@ -17,13 +17,17 @@ export default function CompleteLessonButton({
   const [completed, setCompleted] = useState(false)
   const [progress, setProgress] = useState<number | null>(null)
   const [message, setMessage] = useState('')
+  const [errorMessage, setErrorMessage] = useState('')
+  const [canComplete, setCanComplete] = useState<boolean | null>(null)
 
   async function loadProgress() {
     const {
       data: { user },
     } = await supabase.auth.getUser()
 
-    if (!user) return
+    if (!user) { setCanComplete(false); return }
+    const { data: enrollmentCheck } = await supabase.from('enrollments').select('id').eq('user_id',user.id).eq('course_id',courseId).maybeSingle()
+    setCanComplete(Boolean(enrollmentCheck))
 
     const { data: current } = await supabase
       .from('lesson_progress')
@@ -110,7 +114,7 @@ export default function CompleteLessonButton({
 
   async function markCompleted() {
     setLoading(true)
-    setMessage('')
+    setMessage(''); setErrorMessage('')
 
     try {
       const {
@@ -148,7 +152,7 @@ export default function CompleteLessonButton({
     } catch (error) {
       console.error(error)
 
-      setMessage(
+      setErrorMessage(
         mensajeError(error, 'No se pudo completar la lección.')
       )
     } finally {
@@ -160,6 +164,7 @@ export default function CompleteLessonButton({
     loadProgress()
   }, [lessonId, courseId])
 
+  if (canComplete === false) return <p className="mt-8 rounded border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">Vista previa: el progreso solo se guarda para alumnos inscritos.</p>
   return (
     <div className="mt-8">
       <button
@@ -175,11 +180,12 @@ export default function CompleteLessonButton({
       </button>
 
       {message && (
-        <p className="font-semibold mt-3 text-green-600">
+        <p role="status" className="font-semibold mt-3 text-green-600">
           {message}
         </p>
       )}
 
+      {errorMessage && <p role="alert" className="font-semibold mt-3 text-red-600">{errorMessage}</p>}
       {progress !== null && (
         <p className="text-slate-500 mt-3">
           Progreso del curso: {progress}%

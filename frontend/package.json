@@ -1,13 +1,14 @@
 {
   "name": "chrvm-cursos-frontend",
-  "version": "1.0.0",
+  "version": "0.9.0",
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/check-static.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.5",
@@ -26,5 +27,9 @@
     "postcss": "8.5.3",
     "tailwindcss": "3.4.17",
     "typescript": "5.8.3"
-  }
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "npm@11.0.0"
 }

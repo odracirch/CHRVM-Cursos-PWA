@@ -25,13 +25,19 @@ export default function Verify() {
   const [course, setCourse] =
     useState<string>('')
 
-  const [loading, setLoading] =
-    useState(true)
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
 
   useEffect(() => {
     async function verifyCertificate() {
       setLoading(true)
 
+      const { data: rpcData, error: rpcError } = await supabase.rpc('verify_certificate', { p_folio: folio })
+      if (!rpcError && rpcData?.length) {
+        const row = rpcData[0]
+        setCertificate({ id: row.folio, user_id: '', course_id: '', folio: row.folio, issued_at: row.issued_at })
+        setStudent(row.student_name || 'Estudiante'); setCourse(row.course_title || 'Curso'); setLoading(false); return
+      }
       const { data, error } = await supabase
         .from('certificates')
         .select(
@@ -45,11 +51,8 @@ export default function Verify() {
           'Error verificando constancia:',
           error
         )
-        setCertificate(null)
-        setLoading(false)
-        return
+        setLoadError(true); setCertificate(null); setLoading(false); return
       }
-
       if (!data) {
         setCertificate(null)
         setLoading(false)
@@ -59,8 +62,8 @@ export default function Verify() {
       setCertificate(data)
 
       const [
-        { data: profileData },
-        { data: courseData },
+        { data: profileData, error: profileError },
+        { data: courseData, error: courseError },
       ] = await Promise.all([
         supabase
           .from('profiles')
@@ -75,6 +78,7 @@ export default function Verify() {
           .maybeSingle(),
       ])
 
+      if (profileError || courseError || !profileData || !courseData) setLoadError(true)
       setStudent(
         [profileData?.nombre, profileData?.apellidos]
           .filter(Boolean)
@@ -148,11 +152,11 @@ export default function Verify() {
             </div>
 
             <h1 className="text-2xl font-black mt-3">
-              Constancia no encontrada
+              {loadError ? 'No se pudo verificar por ahora' : 'Constancia no encontrada'}
             </h1>
 
             <p className="text-slate-500 mt-2">
-              El folio no pudo verificarse.
+              {loadError ? 'Hubo un problema temporal. Intenta de nuevo en unos minutos.' : 'El folio no pudo verificarse.'}
             </p>
           </>
         )}

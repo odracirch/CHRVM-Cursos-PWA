@@ -68,6 +68,7 @@ export async function DELETE(
     }
 
     const { id: targetUserId } = await context.params
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetUserId)) return NextResponse.json({error:'Identificador de usuario no válido.'},{status:400})
 
     // Impedir que el administrador se elimine a sí mismo
     if (targetUserId === user.id) {
@@ -104,39 +105,17 @@ export async function DELETE(
       )
     }
 
-    // Eliminar el profile y sus datos relacionados mediante CASCADE
-    const { error: profileDeleteError } = await supabaseAdmin
-      .from('profiles')
-      .delete()
-      .eq('id', targetUserId)
-
-    if (profileDeleteError) {
-      console.error(profileDeleteError)
-
-      return NextResponse.json(
-        {
-          error:
-            'No se pudieron eliminar los datos del usuario.',
-        },
-        { status: 500 }
-      )
-    }
-
-    // Eliminar la cuenta de Authentication
-    const { error: authDeleteError } =
-      await supabaseAdmin.auth.admin.deleteUser(targetUserId)
-
+    // Eliminar primero Auth; en el esquema CHRVM el perfil cae por CASCADE.
+    // Si una instalación antigua no tiene cascada, se limpia el perfil después.
+    const { error: authDeleteError } = await supabaseAdmin.auth.admin.deleteUser(targetUserId)
     if (authDeleteError) {
       console.error(authDeleteError)
-
-      return NextResponse.json(
-        {
-          error:
-            'Los datos de CHRVM fueron eliminados, pero no se pudo eliminar la cuenta de autenticación.',
-          authCleanupRequired: true,
-        },
-        { status: 500 }
-      )
+      return NextResponse.json({ error: 'No se pudo eliminar la cuenta de autenticación. No se borraron los datos.' }, { status: 500 })
+    }
+    const { error: profileDeleteError } = await supabaseAdmin.from('profiles').delete().eq('id', targetUserId)
+    if (profileDeleteError) {
+      console.error(profileDeleteError)
+      return NextResponse.json({ error: 'La cuenta fue eliminada, pero quedó un perfil por limpiar.', cleanupRequired: true }, { status: 500 })
     }
 
     return NextResponse.json({

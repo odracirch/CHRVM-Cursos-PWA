@@ -25,7 +25,7 @@ type CertificateRequest = {
   user_id: string
   course_id: string
   instructor_id: string
-  status: 'pending' | 'sent'
+  status: string
   requested_at: string | null
   sent_at: string | null
 }
@@ -59,6 +59,10 @@ function CertificatesContent() {
         return
       }
 
+      const { data: completedEnrollments } = await supabase.from('enrollments').select('course_id').eq('user_id',user.id).or('completed.eq.true,progress_percentage.gte.100')
+      for (const enrollment of completedEnrollments ?? []) {
+        await supabase.rpc('issue_certificate', { p_course_id: enrollment.course_id })
+      }
       const {
         data: certificateData,
         error: certificateError,
@@ -169,7 +173,7 @@ function CertificatesContent() {
           status: 'pending',
         })
 
-      if (insertError) throw insertError
+      if (insertError && (insertError as {code?:string}).code !== '23505') throw insertError
 
       await loadCertificates()
     } catch (err) {
@@ -342,6 +346,7 @@ function CertificatesContent() {
                       </div>
                     )}
 
+                    {request && !['pending','sent'].includes(request.status) && (<div className="border border-slate-200 bg-slate-50 rounded-xl p-4"><p className="font-semibold">Solicitud en revisión</p><p className="text-slate-600 text-sm mt-1">Estado actual: {request.status}. Contacta a tu instructor si no avanza.</p></div>)}
                     {request?.status === 'sent' && (
                       <div className="border border-green-200 bg-green-50 rounded-xl p-4">
                         <p className="text-green-700 font-semibold">
@@ -357,7 +362,7 @@ function CertificatesContent() {
 
                   <div className="mt-4">
                     <Link
-                      href={`/verificar-certificado/${certificate.folio}`}
+                      href={`/verificar-certificado/${encodeURIComponent(certificate.folio)}`}
                       className="block text-center border border-slate-300 hover:bg-slate-50 px-4 py-3 rounded-xl font-semibold"
                     >
                       🔎 Verificar constancia
@@ -375,7 +380,7 @@ function CertificatesContent() {
 
 export default function Page() {
   return (
-    <AuthGuard roles={['estudiante']}>
+    <AuthGuard roles={['admin','instructor','estudiante']}>
       <CertificatesContent />
     </AuthGuard>
   )

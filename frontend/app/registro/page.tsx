@@ -29,12 +29,12 @@ export default function Register() {
 
     try {
       const { data, error } = await supabase.auth.signUp({
-        email: v.email,
+        email: v.email.trim().toLowerCase(),
         password: v.password,
         options: {
           data: {
-            first_name: v.first_name,
-            last_name: v.last_name,
+            first_name: v.first_name.trim(),
+            last_name: v.last_name.trim(),
           },
           emailRedirectTo: `${window.location.origin}/auth/callback`,
         },
@@ -78,7 +78,7 @@ export default function Register() {
         >
           <input
             className="w-full border rounded-lg p-3"
-            placeholder="Nombre"
+            placeholder="Nombre" aria-label="Nombre" autoComplete="given-name"
             value={v.first_name}
             onChange={(e) =>
               setV({
@@ -91,7 +91,7 @@ export default function Register() {
 
           <input
             className="w-full border rounded-lg p-3"
-            placeholder="Apellidos"
+            placeholder="Apellidos" aria-label="Apellidos" autoComplete="family-name"
             value={v.last_name}
             onChange={(e) =>
               setV({
@@ -104,7 +104,7 @@ export default function Register() {
 
           <input
             className="w-full border rounded-lg p-3"
-            placeholder="Correo electrónico"
+            placeholder="Correo electrónico" aria-label="Correo electrónico" autoComplete="email"
             type="email"
             value={v.email}
             onChange={(e) =>
@@ -118,7 +118,7 @@ export default function Register() {
 
           <input
             className="w-full border rounded-lg p-3"
-            placeholder="Contraseña"
+            placeholder="Contraseña" aria-label="Contraseña" autoComplete="new-password"
             type="password"
             value={v.password}
             onChange={(e) =>
@@ -127,11 +127,11 @@ export default function Register() {
                 password: e.target.value,
               })
             }
-            minLength={8}
+            minLength={8} aria-describedby="password-help"
             required
           />
 
-          <button
+          <p id="password-help" className="text-xs text-slate-500">Usa al menos 8 caracteres.</p><button
             type="submit"
             disabled={loading}
             className="w-full bg-brand-600 text-white rounded-lg p-3 font-semibold disabled:opacity-50"
@@ -143,16 +143,12 @@ export default function Register() {
         </form>
 
         {err && (
-          <p className="text-red-600 text-sm mt-4">
+          <p role="alert" className="text-red-600 text-sm mt-4">
             {err}
           </p>
         )}
 
-        {msg && (
-          <p className="text-green-600 text-sm mt-4">
-            {msg}
-          </p>
-        )}
+        {msg && (<div role="status" className="mt-4"><p className="text-green-600 text-sm">{msg}</p><button type="button" className="mt-3 text-sm font-semibold text-[#0056d2]" onClick={async()=>{const {error}=await supabase.auth.resend({type:'signup',email:v.email.trim().toLowerCase(),options:{emailRedirectTo:`${window.location.origin}/auth/callback`}}); setMsg(error?'No se pudo reenviar todavía. Espera unos minutos.':'Correo de confirmación reenviado.')}}>Reenviar correo de confirmación</button></div>)}
 
         <p className="text-sm mt-5">
           ¿Ya tienes cuenta?{' '}

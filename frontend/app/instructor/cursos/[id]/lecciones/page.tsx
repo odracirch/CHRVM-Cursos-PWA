@@ -6,6 +6,8 @@ import AuthGuard from '@/components/AuthGuard'
 import { supabase } from '@/lib/supabase'
 import { FormEvent, useEffect, useState } from 'react'
 import { mensajeError } from '@/lib/errors'
+import { esUrlHttp } from '@/lib/validation'
+import { cargarAccesoCurso } from '@/lib/course-access'
 
 type Course = {
   id: string
@@ -58,6 +60,8 @@ export default function Page() {
   async function loadData() {
     setLoading(true)
     setError('')
+    const acceso = await cargarAccesoCurso(courseId)
+    if (!acceso.allowed) { setError('No tienes acceso a este curso.'); setLoading(false); return }
 
     const { data: courseData, error: courseError } = await supabase
       .from('courses')
@@ -122,7 +126,7 @@ export default function Page() {
     setForm({
       ...emptyForm,
       module_id: modules[0]?.id ?? '',
-      position: '1',
+      position: String((lessons.filter(l=>l.module_id===(modules[0]?.id??'')).reduce((m,l)=>Math.max(m,l.position??0),0))+1),
     })
     setError('')
   }
@@ -181,6 +185,7 @@ export default function Page() {
       return
     }
 
+    if (!esUrlHttp(form.video_url)) { setError('La URL del video debe empezar con http:// o https://.'); return }
     setSaving(true)
     setError('')
 

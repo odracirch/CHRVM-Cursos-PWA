@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { mensajeError } from '@/lib/errors'
 
@@ -28,6 +28,7 @@ export default function EnrollButton({ courseId }: Props) {
   const [progress, setProgress] = useState(0)
 
   const router = useRouter()
+  const pathname = usePathname()
 
   useEffect(() => {
     async function checkEnrollment() {
@@ -99,9 +100,13 @@ export default function EnrollButton({ courseId }: Props) {
       }
 
       if (!user) {
-        router.push('/login')
+        router.push(`/login?next=${encodeURIComponent(pathname || '/cursos')}`)
         return
       }
+
+      const { data: profile, error: profileError } = await supabase.from('profiles').select('activo').eq('id', user.id).maybeSingle()
+      if (profileError || !profile) throw new Error('No encontramos tu perfil. Contacta al administrador.')
+      if (profile.activo === false) throw new Error('Tu cuenta está desactivada. Contacta al administrador.')
 
       const { data: existing, error: existingError } = await supabase
         .from('enrollments')
@@ -136,6 +141,9 @@ export default function EnrollButton({ courseId }: Props) {
         .single()
 
       if (insertError) {
+        if ((insertError as {code?:string}).code === '23505') {
+          setEnrolled(true); setMessage('Ya estás inscrito en este curso.'); router.push(`/curso/${courseId}`); return
+        }
         throw insertError
       }
 
@@ -201,13 +209,13 @@ export default function EnrollButton({ courseId }: Props) {
       )}
 
       {message && (
-        <p className="text-green-700 font-semibold mt-3">
+        <p role="status" className="text-green-700 font-semibold mt-3">
           {message}
         </p>
       )}
 
       {error && (
-        <p className="text-red-700 text-sm mt-3">
+        <p role="alert" className="text-red-700 text-sm mt-3">
           {error}
         </p>
       )}

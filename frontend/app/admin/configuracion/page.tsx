@@ -1,27 +1,5 @@
+import Link from 'next/link'
 import AuthGuard from '@/components/AuthGuard'
 import AdminBackButton from '@/components/AdminBackButton'
-
-export default function Page() {
-  return (
-    <AuthGuard roles={['admin']}>
-      <div className="max-w-6xl mx-auto px-4 py-10">
-        <div className="mb-5">
-          <AdminBackButton />
-        </div>
-
-        <div className="card p-7">
-          <h1 className="text-3xl font-black">Admin · Configuración</h1>
-
-          <p className="text-slate-600 mt-3">
-            Panel protegido de CHRVM Cursos. Esta sección está preparada
-            para administración por rol.
-          </p>
-
-          <p className="text-sm text-slate-500 mt-6">
-            Esta sección todavía está en desarrollo.
-          </p>
-        </div>
-      </div>
-    </AuthGuard>
-  )
-}
+const links=[['Categorías','/admin/categorias','Organiza el catálogo.'],['Cursos','/admin/cursos','Publica y edita cursos.'],['Usuarios','/admin/usuarios','Roles y cuentas activas.'],['Instructores','/admin/instructores','Cursos asignados.'],['Estadísticas','/admin/estadisticas','Resumen de la plataforma.'],['Constancias','/admin/certificados','Folios emitidos.']]
+export default function Page(){return <AuthGuard roles={['admin']}><main className="mx-auto max-w-6xl px-4 py-10"><AdminBackButton/><h1 className="mt-6 text-3xl font-bold">Administración · Configuración</h1><p className="mt-2 text-slate-600">Accesos directos a las secciones que sí administran CHRVM. Los ajustes de correo, seguridad y respaldos se hacen en Supabase/Vercel según la guía de instalación.</p><div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{links.map(([t,h,d])=><Link key={h} href={h} className="card p-6 hover:border-[#0056d2]"><h2 className="font-bold text-[#0056d2]">{t}</h2><p className="mt-2 text-slate-600">{d}</p></Link>)}</div></main></AuthGuard>}

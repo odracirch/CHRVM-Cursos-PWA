@@ -5,6 +5,8 @@ import { useParams } from 'next/navigation'
 import AuthGuard from '@/components/AuthGuard'
 import { supabase } from '@/lib/supabase'
 import { mensajeError } from '@/lib/errors'
+import { cargarAccesoCurso } from '@/lib/course-access'
+import Link from 'next/link'
 
 type Option = {
   id: string
@@ -31,6 +33,7 @@ type Evaluation = {
 export default function Page() {
   const params = useParams()
   const evaluationId = String(params.evaluationId)
+  const courseId = String(params.id)
 
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null)
   const [questions, setQuestions] = useState<Question[]>([])
@@ -55,6 +58,8 @@ export default function Page() {
 
     const { data: userData, error: userError } = await supabase.auth.getUser()
 
+    const acceso = await cargarAccesoCurso(courseId)
+    if (!acceso.allowed) { setError('No tienes acceso a este curso.'); setLoading(false); return }
     if (!userData.user) {
       setError('Tu sesión venció. Inicia sesión nuevamente.')
       setLoading(false)
@@ -65,9 +70,10 @@ export default function Page() {
       await supabase
         .from('evaluations')
         .select(
-          'id, title, description, minimum_pass_percentage'
+          'id, course_id, title, description, minimum_pass_percentage'
         )
         .eq('id', evaluationId)
+        .eq('course_id', courseId)
         .maybeSingle()
 
     if (evaluationError || !evaluationData) {
@@ -239,13 +245,12 @@ export default function Page() {
         throw new Error('La pregunta no puede estar vacía.')
       }
 
-      if (newPoints <= 0) {
+      if (!Number.isInteger(newPoints) || newPoints <= 0) {
         throw new Error('Los puntos deben ser mayores que 0.')
       }
 
-      if (newOptions.some((option) => !option.text.trim())) {
-        throw new Error('Todas las opciones deben tener texto.')
-      }
+      if (newOptions.some((option) => !option.text.trim())) throw new Error('Todas las opciones deben tener texto.')
+      if (new Set(newOptions.map(o=>o.text.trim().toLocaleLowerCase('es-MX'))).size !== newOptions.length) throw new Error('Las opciones no pueden repetirse.')
 
       const correctOptions = newOptions.filter(
         (option) => option.correct
@@ -376,13 +381,13 @@ export default function Page() {
         throw new Error('La pregunta no puede estar vacía.')
       }
 
-      if (question.points <= 0) {
+      if (!Number.isInteger(question.points) || question.points <= 0) {
         throw new Error('Los puntos deben ser mayores que 0.')
       }
 
-      if (question.options.length === 0) {
-        throw new Error('La pregunta debe tener opciones.')
-      }
+      if (question.options.length === 0) throw new Error('La pregunta debe tener opciones.')
+      if (question.options.some(o=>!o.text.trim())) throw new Error('Todas las opciones deben tener texto.')
+      if (new Set(question.options.map(o=>o.text.trim().toLocaleLowerCase('es-MX'))).size !== question.options.length) throw new Error('Las opciones no pueden repetirse.')
 
       const correctOptions = question.options.filter(
         (option) => option.correct
@@ -438,12 +443,12 @@ export default function Page() {
     <AuthGuard roles={['instructor', 'admin']}>
       <div className="max-w-6xl mx-auto px-4 py-10">
         <div className="mb-5">
-          <a
+          <Link
               href={`/instructor/cursos/${String(params.id)}/evaluaciones`}
               className="inline-block font-semibold text-slate-700 hover:text-blue-600"
             >
               ← Volver a evaluaciones
-            </a>
+            </Link>
         </div>
 
         {loading && (

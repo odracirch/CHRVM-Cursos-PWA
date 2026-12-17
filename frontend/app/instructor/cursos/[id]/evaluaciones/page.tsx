@@ -6,6 +6,7 @@ import AuthGuard from '@/components/AuthGuard'
 import { supabase } from '@/lib/supabase'
 import { FormEvent, useEffect, useState } from 'react'
 import { mensajeError } from '@/lib/errors'
+import { cargarAccesoCurso } from '@/lib/course-access'
 
 type Course = {
   id: string
@@ -43,6 +44,8 @@ export default function Page() {
   async function loadData() {
     setLoading(true)
     setError('')
+    const acceso = await cargarAccesoCurso(courseId)
+    if (!acceso.allowed) { setError('No tienes acceso a este curso.'); setLoading(false); return }
 
     const { data: courseData, error: courseError } = await supabase
       .from('courses')

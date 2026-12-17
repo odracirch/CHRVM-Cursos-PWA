@@ -30,7 +30,7 @@ type Enrollment = {
   course_id: string
   progress_percentage: number
   completed: boolean
-  courses: Course[] | null
+  courses: Course | Course[] | null
 }
 
 export default function Dashboard() {
@@ -147,7 +147,7 @@ export default function Dashboard() {
               Usuario
             </div>
 
-            <b className="text-lg">
+            <b className="text-lg break-all">
               {profile?.email || 'Cargando...'}
             </b>
           </div>
@@ -283,7 +283,7 @@ export default function Dashboard() {
 
                   const course = Array.isArray(enrollment.courses)
                     ? enrollment.courses[0]
-                    : null
+                    : enrollment.courses
 
                   if (!course) {
                     return null
@@ -352,7 +352,7 @@ export default function Dashboard() {
 
                           </div>
 
-                          <div className="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                          <div className="w-full h-3 bg-slate-200 rounded-full overflow-hidden" role="progressbar" aria-label={`Progreso ${progress}%`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
 
                             <div
                               className="h-full bg-blue-600 rounded-full"

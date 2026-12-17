@@ -5,6 +5,7 @@ import AdminBackButton from '@/components/AdminBackButton'
 import { supabase } from '@/lib/supabase'
 import { FormEvent, useEffect, useState } from 'react'
 import { mensajeError } from '@/lib/errors'
+import { esUrlHttp } from '@/lib/validation'
 
 type Course = {
   id: string
@@ -206,6 +207,7 @@ export default function Page() {
       return
     }
 
+    if (!esUrlHttp(form.video_url)) { setError('La URL del video debe empezar con http:// o https://.'); return }
     setSaving(true)
     setError('')
 

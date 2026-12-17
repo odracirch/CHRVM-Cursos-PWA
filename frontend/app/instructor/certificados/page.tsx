@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import AuthGuard from '@/components/AuthGuard'
 import { supabase } from '@/lib/supabase'
 import { mensajeError } from '@/lib/errors'
+import Link from 'next/link'
 
 type CertificateRequest = {
   id: string
@@ -44,15 +45,12 @@ function CertificadosContent() {
       setLoading(true)
       setError('')
 
-      const {
-        data: requestData,
-        error: requestError,
-      } = await supabase
-        .from('certificate_requests')
-        .select(
-          'id, user_id, course_id, instructor_id, status, requested_at, sent_at'
-        )
-        .order('requested_at', { ascending: false })
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) throw new Error('Debes iniciar sesión.')
+      const { data: profile } = await supabase.from('profiles').select('rol').eq('id',user.id).maybeSingle()
+      let query = supabase.from('certificate_requests').select('id, user_id, course_id, instructor_id, status, requested_at, sent_at').order('requested_at',{ascending:false})
+      if (profile?.rol !== 'admin') query = query.eq('instructor_id', user.id)
+      const { data: requestData, error: requestError } = await query
 
       if (requestError) throw requestError
 
@@ -124,19 +122,17 @@ function CertificadosContent() {
   }, [])
 
   async function markAsSent(requestId: string) {
+    if (!window.confirm('¿Marcar esta constancia como enviada?')) return
     try {
       setUpdatingId(requestId)
       setError('')
 
-      const { error: updateError } = await supabase
-        .from('certificate_requests')
-        .update({
-          status: 'sent',
-          sent_at: new Date().toISOString(),
-        })
-        .eq('id', requestId)
-
+      const { data: { user } } = await supabase.auth.getUser(); const { data: profile } = user ? await supabase.from('profiles').select('rol').eq('id',user.id).maybeSingle() : {data:null}
+      let updateQuery = supabase.from('certificate_requests').update({status:'sent',sent_at:new Date().toISOString()}).eq('id',requestId).eq('status','pending')
+      if (profile?.rol !== 'admin' && user) updateQuery = updateQuery.eq('instructor_id',user.id)
+      const { data: updated, error: updateError } = await updateQuery.select('id')
       if (updateError) throw updateError
+      if (!updated?.length) throw new Error('La solicitud ya fue procesada o no tienes permiso.')
 
       await loadRequests()
     } catch (err) {
@@ -161,8 +157,8 @@ function CertificadosContent() {
   }
 
   return (
-    <main className="max-w-6xl mx-auto px-4 py-10">
-      <div>
+    <main className="max-w-6xl mx-auto px-4 py-10"><Link href="/instructor" className="font-semibold text-[#0056d2]">← Panel de instructor</Link>
+      <div className="mt-6">
         <h1 className="text-3xl font-black">
           Solicitudes de constancias
         </h1>

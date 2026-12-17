@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import AuthGuard from '@/components/AuthGuard'
 import { mensajeError } from '@/lib/errors'
+import { obtenerProgresoCursos } from '@/lib/progress'
 
 type Profile = {
   id: string
@@ -94,8 +95,30 @@ export default function Dashboard() {
         setError(mensajeError(enrollmentError))
         setEnrollments([])
       } else {
+        const enrollments = (enrollmentData ?? []) as unknown as Enrollment[]
+        const progressByCourse = await obtenerProgresoCursos(
+          user.id,
+          enrollments.map((enrollment) => enrollment.course_id),
+          Object.fromEntries(
+            enrollments.map((enrollment) => [
+              enrollment.course_id,
+              enrollment.progress_percentage,
+            ]),
+          ),
+        )
         setEnrollments(
-          (enrollmentData ?? []) as unknown as Enrollment[]
+          enrollments.map((enrollment) => {
+            const courseProgress = progressByCourse.get(enrollment.course_id)
+            return {
+              ...enrollment,
+              progress_percentage:
+                courseProgress?.percentage ??
+                Number(enrollment.progress_percentage) ??
+                0,
+              completed:
+                enrollment.completed || courseProgress?.percentage === 100,
+            }
+          }),
         )
       }
 

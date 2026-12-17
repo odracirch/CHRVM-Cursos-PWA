@@ -6,6 +6,7 @@ import Link from 'next/link'
 import AuthGuard from '@/components/AuthGuard'
 import { supabase } from '@/lib/supabase'
 import { mensajeError } from '@/lib/errors'
+import { obtenerProgresoCurso } from '@/lib/progress'
 
 type Option = {
   option_id: string
@@ -95,7 +96,8 @@ function EvaluationContent() {
         supabase.from('evaluation_attempts').select('id, grade, passed, created_at').eq('user_id',user.id).eq('evaluation_id',evaluationData.id).order('created_at',{ascending:false})
       ])
       if (!enrollment) { setError('Necesitas inscribirte en el curso para realizar la evaluación.'); setLoading(false); return }
-      if (!enrollment.completed && Number(enrollment.progress_percentage) < 100) { setError('Completa el 100% del curso antes de realizar la evaluación.'); setLoading(false); return }
+      const courseProgress = await obtenerProgresoCurso(user.id, courseId, enrollment.progress_percentage)
+      if (!enrollment.completed && courseProgress.percentage < 100) { setError('Completa el 100% del curso antes de realizar la evaluación.'); setLoading(false); return }
       setAttemptsUsed(attempts?.length ?? 0)
       const passedAttempt = attempts?.find((a)=>a.passed)
       if (passedAttempt) { setResult({attempt_id:passedAttempt.id, grade:Number(passedAttempt.grade), passed:true}); setLoading(false); return }

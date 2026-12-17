@@ -167,8 +167,12 @@ export default function Page() {
           return {
             id: enrollment.id,
             course_id: enrollment.course_id,
-            progress_percentage: Number(enrollment.progress_percentage) || calculatedProgress,
-            completed: enrollment.completed === true,
+            progress_percentage:
+              totalLessons > 0
+                ? calculatedProgress
+                : Number(enrollment.progress_percentage) || 0,
+            completed:
+              enrollment.completed === true || calculatedProgress === 100,
             course:
               courses?.find(
                 (course) => course.id === enrollment.course_id,

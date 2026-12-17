@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { mensajeError } from '@/lib/errors'
+import { obtenerProgresoCurso } from '@/lib/progress'
 
 type Course = {
   id: string
@@ -48,6 +49,8 @@ export default function CursoPage() {
   const [enrolled, setEnrolled] = useState(false)
   const [hasAccess, setHasAccess] = useState(false)
   const [progress, setProgress] = useState(0)
+  const [completedLessons, setCompletedLessons] = useState(0)
+  const [totalLessons, setTotalLessons] = useState(0)
   const [completed, setCompleted] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -115,11 +118,21 @@ export default function CursoPage() {
 
         if (enrollment) {
           const enrollmentData = enrollment as Enrollment
+          const courseProgress = await obtenerProgresoCurso(
+            user.id,
+            courseId,
+            enrollmentData.progress_percentage,
+          )
 
           if (mounted) {
             setEnrolled(true)
-            setProgress(Number(enrollmentData.progress_percentage) || 0)
-            setCompleted(enrollmentData.completed === true)
+            setProgress(courseProgress.percentage)
+            setCompletedLessons(courseProgress.completedLessons)
+            setTotalLessons(courseProgress.totalLessons)
+            setCompleted(
+              enrollmentData.completed === true ||
+                courseProgress.percentage === 100,
+            )
           }
         }
 
@@ -266,16 +279,33 @@ export default function CursoPage() {
             {course.description}
           </p>
 
-          <div className="mt-6 flex flex-wrap gap-4">
-            <div className="font-semibold">
-              Progreso: {progress}%
-            </div>
-
-            {completed && (
-              <div className="text-green-600 font-semibold">
-                ✓ Curso completado
+          <div className="mt-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="font-semibold">
+                Progreso: {progress}%
+                {totalLessons > 0 &&
+                  ` (${completedLessons} de ${totalLessons} lecciones)`}
               </div>
-            )}
+
+              {completed && (
+                <div className="text-green-600 font-semibold">
+                  ✓ Curso completado
+                </div>
+              )}
+            </div>
+            <div
+              className="mt-2 h-3 w-full overflow-hidden rounded-full bg-slate-200"
+              role="progressbar"
+              aria-label={`Progreso ${progress}%`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
+            >
+              <div
+                className="h-full rounded-full bg-[#0056d2]"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
           </div>
 
           {enrolled && progress < 100 && (

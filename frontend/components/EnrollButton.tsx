@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { mensajeError } from '@/lib/errors'
+import { obtenerProgresoCurso } from '@/lib/progress'
 
 type Props = {
   courseId: string
@@ -64,8 +65,13 @@ export default function EnrollButton({ courseId }: Props) {
         }
 
         if (data) {
+          const courseProgress = await obtenerProgresoCurso(
+            user.id,
+            courseId,
+            data.progress_percentage,
+          )
           setEnrolled(true)
-          setProgress(Number(data.progress_percentage) || 0)
+          setProgress(courseProgress.percentage)
         } else {
           setEnrolled(false)
           setProgress(0)

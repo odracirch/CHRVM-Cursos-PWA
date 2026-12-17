@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { mensajeError } from '@/lib/errors'
+import { obtenerProgresoCurso } from '@/lib/progress'
 
 type Props = {
   lessonId: string
@@ -16,6 +17,8 @@ export default function CompleteLessonButton({
   const [loading, setLoading] = useState(false)
   const [completed, setCompleted] = useState(false)
   const [progress, setProgress] = useState<number | null>(null)
+  const [completedLessons, setCompletedLessons] = useState(0)
+  const [totalLessons, setTotalLessons] = useState(0)
   const [message, setMessage] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
   const [canComplete, setCanComplete] = useState<boolean | null>(null)
@@ -38,77 +41,10 @@ export default function CompleteLessonButton({
 
     setCompleted(!!current?.completed)
 
-    const { data: modules, error: modulesError } = await supabase
-      .from('modules')
-      .select('id')
-      .eq('course_id', courseId)
-
-    if (modulesError) {
-      console.error('Error cargando módulos:', modulesError)
-      return
-    }
-
-    const moduleIds = modules?.map((m) => m.id) ?? []
-
-    if (!moduleIds.length) {
-      setProgress(0)
-      return
-    }
-
-    const { data: lessons, error: lessonsError } = await supabase
-      .from('lessons')
-      .select('id')
-      .in('module_id', moduleIds)
-      .eq('published', true)
-
-    if (lessonsError) {
-      console.error('Error cargando lecciones:', lessonsError)
-      return
-    }
-
-    const lessonIds = lessons?.map((l) => l.id) ?? []
-
-    if (!lessonIds.length) {
-      setProgress(0)
-      return
-    }
-
-    const { data: completedLessons, error: progressError } =
-      await supabase
-        .from('lesson_progress')
-        .select('lesson_id')
-        .eq('user_id', user.id)
-        .eq('completed', true)
-        .in('lesson_id', lessonIds)
-
-    if (progressError) {
-      console.error(
-        'Error cargando progreso:',
-        progressError
-      )
-      return
-    }
-
-    const percentage = Math.round(
-      ((completedLessons?.length ?? 0) /
-        lessonIds.length) *
-        100
-    )
-
-    setProgress(percentage)
-
-    // El porcentaje oficial lo recalcula un trigger en Supabase a partir de
-    // lesson_progress. El navegador nunca escribe progress_percentage.
-    const { data: enrollment } = await supabase
-      .from('enrollments')
-      .select('progress_percentage')
-      .eq('user_id', user.id)
-      .eq('course_id', courseId)
-      .maybeSingle()
-
-    if (enrollment) {
-      setProgress(Number(enrollment.progress_percentage) || 0)
-    }
+    const courseProgress = await obtenerProgresoCurso(user.id, courseId)
+    setProgress(courseProgress.percentage)
+    setCompletedLessons(courseProgress.completedLessons)
+    setTotalLessons(courseProgress.totalLessons)
   }
 
 
@@ -164,7 +100,7 @@ export default function CompleteLessonButton({
     loadProgress()
   }, [lessonId, courseId])
 
-  if (canComplete === false) return <p className="mt-8 rounded border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">Vista previa: el progreso solo se guarda para alumnos inscritos.</p>
+  if (canComplete === false) return <div className="mt-8 rounded border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600"><p>Vista previa: el progreso solo se guarda para alumnos inscritos.</p>{progress !== null && totalLessons > 0 && <p className="mt-2 font-semibold">Progreso del curso: {progress}% ({completedLessons} de {totalLessons} lecciones)</p>}</div>
   return (
     <div className="mt-8">
       <button
@@ -188,7 +124,7 @@ export default function CompleteLessonButton({
       {errorMessage && <p role="alert" className="font-semibold mt-3 text-red-600">{errorMessage}</p>}
       {progress !== null && (
         <p className="text-slate-500 mt-3">
-          Progreso del curso: {progress}%
+          Progreso del curso: {progress}%{totalLessons > 0 ? ` (${completedLessons} de ${totalLessons} lecciones)` : ''}
         </p>
       )}
 

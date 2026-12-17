@@ -1,5 +1,10 @@
 # Cambios CHRVM Cursos
 
+## 0.9.1 — progreso visible (16 de diciembre de 2026)
+
+- El progreso de dashboard, Mis cursos, curso, lección, detalle y evaluación se calcula desde `lesson_progress`, sin depender de que `enrollments.progress_percentage` ya esté recalculado por un trigger en Supabase.
+- La página del curso muestra barra de progreso y conteo de lecciones completadas.
+
 ## 0.9.0 — revisión integral (16 de diciembre de 2026)
 
 - Interfaz clara estilo Coursera conservando funciones; encabezado según sesión/rol.

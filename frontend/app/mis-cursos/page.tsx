@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { mensajeError } from '@/lib/errors'
+import { obtenerProgresoCursos } from '@/lib/progress'
 
 type Course = {
   id: string
@@ -81,13 +82,28 @@ export default function MisCursosPage() {
           throw coursesError
         }
 
+        const progressByCourse = await obtenerProgresoCursos(
+          user.id,
+          courseIds,
+          Object.fromEntries(
+            enrollments.map((enrollment) => [
+              enrollment.course_id,
+              enrollment.progress_percentage,
+            ]),
+          ),
+        )
+
         const result: Enrollment[] = enrollments.map(
           (enrollment) => ({
             id: enrollment.id,
             course_id: enrollment.course_id,
             progress_percentage:
-              Number(enrollment.progress_percentage) || 0,
-            completed: enrollment.completed,
+              progressByCourse.get(enrollment.course_id)?.percentage ??
+              Number(enrollment.progress_percentage) ??
+              0,
+            completed:
+              enrollment.completed ||
+              progressByCourse.get(enrollment.course_id)?.percentage === 100,
             course:
               coursesData?.find(
                 (course) => course.id === enrollment.course_id

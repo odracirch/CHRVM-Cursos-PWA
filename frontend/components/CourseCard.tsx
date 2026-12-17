@@ -31,7 +31,7 @@ export default function CourseCard({ c }: { c: CourseCardData }) {
         </div>
         <Link
           href={`/cursos/${c.slug}`}
-          className="mt-4 block rounded-lg bg-slate-900 py-2 text-center text-white"
+          className="mt-4 block rounded-lg bg-[#0056d2] py-2.5 font-bold hover:bg-[#00419e] text-center text-white"
         >
           Ver curso
         </Link>

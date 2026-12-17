@@ -167,7 +167,7 @@ export default function EnrollButton({ courseId }: Props) {
       <div className="mt-8">
         <button
           disabled
-          className="bg-slate-400 text-white px-6 py-3 rounded-xl font-semibold"
+          className="bg-slate-400 text-white px-6 py-3 rounded font-bold"
         >
           Verificando inscripción...
         </button>
@@ -181,12 +181,12 @@ export default function EnrollButton({ courseId }: Props) {
         <div>
           <button
             onClick={continueCourse}
-            className="bg-green-600 hover:bg-green-500 text-white px-6 py-3 rounded-xl font-semibold"
+            className="bg-[#0056d2] hover:bg-[#00419e] text-white px-6 py-3 rounded font-bold"
           >
             Continuar curso
           </button>
 
-          <p className="text-slate-300 mt-3 text-sm">
+          <p className="text-slate-600 mt-3 text-sm">
             Progreso: {progress}%
           </p>
         </div>
@@ -194,20 +194,20 @@ export default function EnrollButton({ courseId }: Props) {
         <button
           onClick={enroll}
           disabled={loading}
-          className="bg-blue-600 hover:bg-blue-500 text-white px-6 py-3 rounded-xl font-semibold disabled:opacity-50"
+          className="bg-[#0056d2] hover:bg-[#00419e] text-white px-6 py-3 rounded font-bold disabled:opacity-50"
         >
           {loading ? 'Inscribiendo...' : 'Inscribirme al curso'}
         </button>
       )}
 
       {message && (
-        <p className="text-green-400 font-semibold mt-3">
+        <p className="text-green-700 font-semibold mt-3">
           {message}
         </p>
       )}
 
       {error && (
-        <p className="text-red-400 text-sm mt-3">
+        <p className="text-red-700 text-sm mt-3">
           {error}
         </p>
       )}

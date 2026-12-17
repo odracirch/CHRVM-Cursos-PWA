@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import AuthGuard from '@/components/AuthGuard'
 import { supabase } from '@/lib/supabase'
+import { mensajeError } from '@/lib/errors'
 
 type Course = {
   id: string
@@ -245,9 +246,7 @@ export default function Page() {
         console.error(err)
 
         setError(
-          err instanceof Error
-            ? err.message
-            : 'No se pudo cargar tu progreso.',
+          mensajeError(err, 'No se pudo cargar tu progreso.'),
         )
       } finally {
         setLoading(false)

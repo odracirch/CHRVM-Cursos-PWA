@@ -4,6 +4,7 @@ import AuthGuard from '@/components/AuthGuard'
 import AdminBackButton from '@/components/AdminBackButton'
 import { supabase } from '@/lib/supabase'
 import { FormEvent, useEffect, useState } from 'react'
+import { mensajeError } from '@/lib/errors'
 
 type Course = {
   id: string
@@ -62,7 +63,7 @@ export default function Page() {
 
     if (error) {
       console.error(error)
-      setError(error.message)
+      setError(mensajeError(error))
       setCourses([])
       return
     }
@@ -78,7 +79,7 @@ export default function Page() {
 
     if (error) {
       console.error(error)
-      setError(error.message)
+      setError(mensajeError(error))
       setModules([])
       return
     }
@@ -99,7 +100,7 @@ export default function Page() {
 
     if (error) {
       console.error(error)
-      setError(error.message)
+      setError(mensajeError(error))
       setLessons([])
     } else {
       setLessons(data ?? [])
@@ -139,12 +140,12 @@ export default function Page() {
   }
 
   function startEdit(lesson: Lesson) {
-    const module = modules.find((item) => item.id === lesson.module_id)
+    const courseModule = modules.find((item) => item.id === lesson.module_id)
 
     setEditingId(lesson.id)
 
     setForm({
-      course_id: module?.course_id ?? '',
+      course_id: courseModule?.course_id ?? '',
       module_id: lesson.module_id,
       title: lesson.title,
       description: lesson.description ?? '',
@@ -230,7 +231,7 @@ export default function Page() {
 
     if (result.error) {
       console.error(result.error)
-      setError(result.error.message)
+      setError(mensajeError(result.error))
       setSaving(false)
       return
     }
@@ -256,7 +257,7 @@ export default function Page() {
 
     if (error) {
       console.error(error)
-      setError(error.message)
+      setError(mensajeError(error))
       return
     }
 
@@ -275,12 +276,12 @@ export default function Page() {
   }
 
   function courseTitleFromModule(moduleId: string) {
-    const module = modules.find((item) => item.id === moduleId)
+    const courseModule = modules.find((item) => item.id === moduleId)
 
-    if (!module) return 'Curso desconocido'
+    if (!courseModule) return 'Curso desconocido'
 
     return (
-      courses.find((course) => course.id === module.course_id)?.title ??
+      courses.find((course) => course.id === courseModule.course_id)?.title ??
       'Curso desconocido'
     )
   }

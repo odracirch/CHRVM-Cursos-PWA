@@ -6,6 +6,16 @@ import AuthGuard from '@/components/AuthGuard'
 import AdminBackButton from '@/components/AdminBackButton'
 import { supabase } from '@/lib/supabase'
 
+type EvaluationRow = {
+  id: string
+  course_id: string
+  title: string
+  description: string | null
+  minimum_pass_percentage: number
+  courses: { title: string } | { title: string }[] | null
+  evaluation_questions: { id: string }[] | null
+}
+
 type Evaluation = {
   id: string
   course_id: string
@@ -49,13 +59,13 @@ export default function Page() {
       return
     }
 
-    const formatted: Evaluation[] = (data ?? []).map((item: any) => ({
+    const formatted: Evaluation[] = ((data ?? []) as EvaluationRow[]).map((item) => ({
       id: item.id,
       course_id: item.course_id,
       title: item.title,
       description: item.description,
       minimum_pass_percentage: item.minimum_pass_percentage,
-      course_title: item.courses?.title ?? null,
+      course_title: (Array.isArray(item.courses) ? item.courses[0]?.title : item.courses?.title) ?? null,
       question_count: item.evaluation_questions?.length ?? 0,
     }))
 

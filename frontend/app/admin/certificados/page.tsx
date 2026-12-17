@@ -5,6 +5,7 @@ import Link from 'next/link'
 import AuthGuard from '@/components/AuthGuard'
 import AdminBackButton from '@/components/AdminBackButton'
 import { supabase } from '@/lib/supabase'
+import { mensajeError } from '@/lib/errors'
 
 type Certificate = {
   id: string
@@ -94,9 +95,7 @@ function CertificatesAdminContent() {
         console.error('Error cargando constancias:', err)
 
         setError(
-          err instanceof Error
-            ? err.message
-            : 'No se pudieron cargar las constancias.'
+          mensajeError(err, 'No se pudieron cargar las constancias.')
         )
       } finally {
         setLoading(false)

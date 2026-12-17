@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation'
 import AuthGuard from '@/components/AuthGuard'
 import { supabase } from '@/lib/supabase'
 import { FormEvent, useEffect, useState } from 'react'
+import { mensajeError } from '@/lib/errors'
 
 type Course = {
   id: string
@@ -64,7 +65,7 @@ export default function Page() {
 
       if (courseError) {
         console.error(courseError)
-        setError(courseError.message)
+        setError(mensajeError(courseError))
         setCourse(null)
         setModules([])
         return
@@ -80,7 +81,7 @@ export default function Page() {
 
       if (moduleError) {
         console.error(moduleError)
-        setError(moduleError.message)
+        setError(mensajeError(moduleError))
         setModules([])
         return
       }
@@ -89,9 +90,7 @@ export default function Page() {
     } catch (err) {
       console.error(err)
       setError(
-        err instanceof Error
-          ? err.message
-          : 'No se pudo cargar el curso.'
+        mensajeError(err, 'No se pudo cargar el curso.')
       )
       setCourse(null)
       setModules([])
@@ -169,7 +168,7 @@ export default function Page() {
 
     if (result.error) {
       console.error(result.error)
-      setError(result.error.message)
+      setError(mensajeError(result.error))
       setSaving(false)
       return
     }
@@ -212,24 +211,16 @@ export default function Page() {
       .eq('instructor_id', user.id)
       .select('id, title, published')
 
-    console.log('RESULTADO UPDATE CURSO:', {
-      data,
-      error,
-      courseId,
-      userId: user.id,
-      nextPublished,
-    })
-
     if (error) {
       console.error('ERROR UPDATE CURSO:', error)
-      setError(`Error al actualizar: ${error.message}`)
+      setError(mensajeError(error, 'No se pudo actualizar.'))
       setSaving(false)
       return
     }
 
     if (!data || data.length === 0) {
       setError(
-        `UPDATE ejecutado pero Supabase no devolvió ninguna fila. courseId=${courseId}, userId=${user.id}`
+        'No se pudo actualizar el curso. Verifica que seas el instructor asignado.'
       )
       setSaving(false)
       return
@@ -256,7 +247,7 @@ export default function Page() {
 
     if (error) {
       console.error(error)
-      setError(error.message)
+      setError(mensajeError(error))
       return
     }
 

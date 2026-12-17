@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import { mensajeError } from '@/lib/errors'
 
 type Course = {
   id: string
@@ -159,9 +160,7 @@ export default function CursoPage() {
 
         if (mounted) {
           setError(
-            err instanceof Error
-              ? err.message
-              : 'No se pudo cargar el curso.'
+            mensajeError(err, 'No se pudo cargar el curso.')
           )
         }
       } finally {

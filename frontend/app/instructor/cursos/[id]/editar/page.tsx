@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import AuthGuard from '@/components/AuthGuard'
 import { supabase } from '@/lib/supabase'
+import { mensajeError } from '@/lib/errors'
 
 type Category = {
   id: string
@@ -83,7 +84,7 @@ function EditarCursoPage() {
 
       if (courseResult.error) {
         console.error(courseResult.error)
-        setError(courseResult.error.message)
+        setError(mensajeError(courseResult.error))
         setLoading(false)
         return
       }
@@ -96,7 +97,7 @@ function EditarCursoPage() {
 
       if (categoriesResult.error) {
         console.error(categoriesResult.error)
-        setError(categoriesResult.error.message)
+        setError(mensajeError(categoriesResult.error))
         setLoading(false)
         return
       }
@@ -161,7 +162,7 @@ function EditarCursoPage() {
         .eq('id', courseId)
 
       if (updateError) {
-        throw new Error(updateError.message)
+        throw new Error(mensajeError(updateError))
       }
 
       setSuccess('Curso actualizado correctamente.')
@@ -171,9 +172,7 @@ function EditarCursoPage() {
       }, 500)
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : 'No se pudo actualizar el curso.',
+        mensajeError(err, 'No se pudo actualizar el curso.'),
       )
     } finally {
       setSaving(false)

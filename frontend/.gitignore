@@ -1,7 +1,9 @@
-.env.local
-
-# TypeScript build cache
+node_modules/
+.next/
+out/
+coverage/
 tsconfig.tsbuildinfo
-
-# Respaldos temporales locales
-.tmp-backups/
+.env
+.env.*
+!.env.example
+.DS_Store

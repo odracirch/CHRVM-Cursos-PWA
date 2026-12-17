@@ -12,14 +12,6 @@ type Certificate = {
   issued_at: string | null
 }
 
-type Profile = {
-  full_name: string | null
-}
-
-type Course = {
-  title: string
-}
-
 export default function Verify() {
   const params = useParams()
   const folio = String(params.folio)
@@ -72,7 +64,7 @@ export default function Verify() {
       ] = await Promise.all([
         supabase
           .from('profiles')
-          .select('full_name')
+          .select('nombre, apellidos')
           .eq('id', data.user_id)
           .maybeSingle(),
 
@@ -84,8 +76,9 @@ export default function Verify() {
       ])
 
       setStudent(
-        profileData?.full_name ||
-          'Estudiante'
+        [profileData?.nombre, profileData?.apellidos]
+          .filter(Boolean)
+          .join(' ') || 'Estudiante'
       )
 
       setCourse(

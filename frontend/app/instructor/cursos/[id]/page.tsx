@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import AuthGuard from '@/components/AuthGuard'
 import { supabase } from '@/lib/supabase'
+import { mensajeError } from '@/lib/errors'
 
 type Course = {
   id: string
@@ -49,7 +50,7 @@ export default function Page() {
 
       if (error) {
         console.error(error)
-        setError(error.message)
+        setError(mensajeError(error))
       } else if (!data) {
         setError('Curso no encontrado o no tienes acceso.')
       } else {

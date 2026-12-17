@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
+import { mensajeError } from '@/lib/errors'
 
 export default function Register() {
   const [v, setV] = useState({
@@ -40,7 +41,7 @@ export default function Register() {
       })
 
       if (error) {
-        throw new Error(error.message)
+        throw new Error(mensajeError(error))
       }
 
       if (data.session) {
@@ -53,9 +54,7 @@ export default function Register() {
       )
     } catch (error) {
       setErr(
-        error instanceof Error
-          ? error.message
-          : 'No se pudo crear la cuenta.'
+        mensajeError(error, 'No se pudo crear la cuenta.')
       )
     } finally {
       setLoading(false)

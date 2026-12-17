@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation'
 import AuthGuard from '@/components/AuthGuard'
 import { supabase } from '@/lib/supabase'
 import { useEffect, useState } from 'react'
+import { mensajeError } from '@/lib/errors'
 
 type Course = {
   id: string
@@ -49,7 +50,7 @@ export default function Page() {
 
     if (courseError) {
       console.error(courseError)
-      setError(courseError.message)
+      setError(mensajeError(courseError))
       setCourse(null)
       setLoading(false)
       return
@@ -64,7 +65,7 @@ export default function Page() {
 
     if (enrollmentError) {
       console.error(enrollmentError)
-      setError(enrollmentError.message)
+      setError(mensajeError(enrollmentError))
       setStudents([])
       setLoading(false)
       return
@@ -95,7 +96,7 @@ export default function Page() {
         })),
       )
 
-      setError(profileError.message)
+      setError(mensajeError(profileError))
       setLoading(false)
       return
     }

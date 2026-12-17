@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import AuthGuard from '@/components/AuthGuard'
+import { mensajeError } from '@/lib/errors'
 
 type Profile = {
   id: string
@@ -90,7 +91,7 @@ export default function Dashboard() {
         .order('enrolled_at', { ascending: false })
 
       if (enrollmentError) {
-        setError(enrollmentError.message)
+        setError(mensajeError(enrollmentError))
         setEnrollments([])
       } else {
         setEnrollments(

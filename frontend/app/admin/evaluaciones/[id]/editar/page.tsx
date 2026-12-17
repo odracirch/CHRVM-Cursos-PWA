@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation'
 import AuthGuard from '@/components/AuthGuard'
 import AdminBackButton from '@/components/AdminBackButton'
 import { supabase } from '@/lib/supabase'
+import { mensajeError } from '@/lib/errors'
 
 type Evaluation = {
   id: string
@@ -116,9 +117,7 @@ export default function Page() {
       )
 
       setError(
-        error instanceof Error
-          ? error.message
-          : 'No se pudo guardar la evaluación.'
+        mensajeError(error, 'No se pudo guardar la evaluación.')
       )
     } finally {
       setSaving(false)

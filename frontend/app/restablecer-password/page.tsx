@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import { mensajeError } from '@/lib/errors'
 
 export default function RestablecerPassword() {
   const [password, setPassword] = useState('')
@@ -59,7 +60,7 @@ export default function RestablecerPassword() {
       })
 
       if (error) {
-        throw new Error(error.message)
+        throw new Error(mensajeError(error))
       }
 
       setMessage(
@@ -76,9 +77,7 @@ export default function RestablecerPassword() {
       )
 
       setError(
-        error instanceof Error
-          ? error.message
-          : 'No se pudo actualizar la contraseña.'
+        mensajeError(error, 'No se pudo actualizar la contraseña.')
       )
     } finally {
       setLoading(false)

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase'
+import { createSupabaseServerClient } from '@/lib/supabase-server'
 import EnrollButton from '@/components/EnrollButton'
 
 export const dynamic = 'force-dynamic'
@@ -10,6 +10,7 @@ export default async function CursoPage({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
+  const supabase = await createSupabaseServerClient()
 
   const {
     data: { user },
@@ -21,6 +22,7 @@ export default async function CursoPage({
       'id, title, slug, description, image_url, published, category_id'
     )
     .eq('slug', slug)
+    .eq('published', true)
     .maybeSingle()
 
   if (error) {
@@ -28,16 +30,13 @@ export default async function CursoPage({
       <main className="max-w-5xl mx-auto px-4 py-12">
         <div className="rounded-2xl border border-red-200 bg-red-50 p-8">
           <h1 className="text-2xl font-black text-red-700">
-            Error de Supabase
+            No se pudo cargar el curso
           </h1>
 
           <p className="mt-3 text-red-600">
-            {error.message}
+            Inténtalo de nuevo en unos momentos.
           </p>
 
-          <p className="mt-3 text-sm text-slate-600">
-            Slug recibido: {slug}
-          </p>
         </div>
       </main>
     )

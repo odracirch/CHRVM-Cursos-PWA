@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation'
 import AuthGuard from '@/components/AuthGuard'
 import { supabase } from '@/lib/supabase'
 import { useEffect, useState } from 'react'
+import { mensajeError } from '@/lib/errors'
 
 type Course = {
   id: string
@@ -96,7 +97,7 @@ export default function Page() {
 
       if (courseError) {
         console.error(courseError)
-        setError(courseError.message)
+        setError(mensajeError(courseError))
         setCourse(null)
         setStudents([])
         setLoading(false)
@@ -117,7 +118,7 @@ export default function Page() {
 
       if (evaluationError) {
         console.error(evaluationError)
-        setError(evaluationError.message)
+        setError(mensajeError(evaluationError))
         setEvaluation(null)
         setStudents([])
         setLoading(false)
@@ -136,7 +137,7 @@ export default function Page() {
 
       if (enrollmentError) {
         console.error(enrollmentError)
-        setError(enrollmentError.message)
+        setError(mensajeError(enrollmentError))
         setStudents([])
         setLoading(false)
         return
@@ -162,7 +163,7 @@ export default function Page() {
 
       if (profileError) {
         console.error(profileError)
-        setError(profileError.message)
+        setError(mensajeError(profileError))
         setStudents([])
         setLoading(false)
         return
@@ -179,7 +180,7 @@ export default function Page() {
 
       if (moduleError) {
         console.error(moduleError)
-        setError(moduleError.message)
+        setError(mensajeError(moduleError))
         setStudents([])
         setLoading(false)
         return
@@ -203,7 +204,7 @@ export default function Page() {
 
         if (lessonError) {
           console.error(lessonError)
-          setError(lessonError.message)
+          setError(mensajeError(lessonError))
           setStudents([])
           setLoading(false)
           return
@@ -228,7 +229,7 @@ export default function Page() {
 
         if (progressError) {
           console.error(progressError)
-          setError(progressError.message)
+          setError(mensajeError(progressError))
           setStudents([])
           setLoading(false)
           return
@@ -251,7 +252,7 @@ export default function Page() {
 
         if (attemptsError) {
           console.error(attemptsError)
-          setError(attemptsError.message)
+          setError(mensajeError(attemptsError))
           setStudents([])
           setLoading(false)
           return
@@ -303,14 +304,14 @@ export default function Page() {
         )
 
         const studentLessons = lessons.map((lesson) => {
-          const module = modules.find(
+          const courseModule = modules.find(
             (item) => item.id === lesson.module_id,
           )
 
           return {
             id: lesson.id,
             title: lesson.title,
-            moduleTitle: module?.title ?? 'Módulo',
+            moduleTitle: courseModule?.title ?? 'Módulo',
             completed: studentProgress.some(
               (progress) =>
                 progress.lesson_id === lesson.id &&
@@ -336,9 +337,7 @@ export default function Page() {
     } catch (err) {
       console.error(err)
       setError(
-        err instanceof Error
-          ? err.message
-          : 'No se pudo cargar el progreso.',
+        mensajeError(err, 'No se pudo cargar el progreso.'),
       )
       setStudents([])
     } finally {

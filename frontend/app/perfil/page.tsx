@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import AuthGuard from '@/components/AuthGuard'
+import { mensajeError } from '@/lib/errors'
 
 type Profile = {
   id: string
@@ -47,7 +48,7 @@ export default function Page() {
 
       if (profileError || !data) {
         console.error('Error cargando perfil:', profileError)
-        setError(profileError?.message || 'No se pudo cargar el perfil.')
+        setError(mensajeError(profileError, 'No se pudo cargar el perfil.'))
         setLoading(false)
         return
       }
@@ -92,7 +93,7 @@ export default function Page() {
 
     if (updateError) {
       console.error('Error actualizando perfil:', updateError)
-      setError(updateError.message)
+      setError(mensajeError(updateError))
       setSaving(false)
       return
     }

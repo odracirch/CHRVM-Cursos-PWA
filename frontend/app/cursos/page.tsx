@@ -3,156 +3,76 @@ import { createSupabaseServerClient } from '@/lib/supabase-server'
 
 export const dynamic = 'force-dynamic'
 
-export default async function CursosPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ categoria?: string }>
-}) {
-  const { categoria } = await searchParams
+export default async function CursosPage({ searchParams }: { searchParams: Promise<{ categoria?: string; q?: string }> }) {
+  const { categoria, q } = await searchParams
   const supabase = await createSupabaseServerClient()
-  const { data: categorias } = await supabase
-    .from('courses_category')
-    .select('id, name, slug')
-    .order('name', { ascending: true })
+  const { data: categorias } = await supabase.from('courses_category').select('id, name, slug').order('name')
+  const categoriaSeleccionada = categoria ? (categorias ?? []).find((item) => item.slug === categoria) : null
 
-  const categoriaSeleccionada = categoria
-    ? (categorias ?? []).find((item) => item.slug === categoria)
-    : null
-
-  let cursosQuery = supabase
-    .from('courses')
-    .select('id, title, slug, description, image_url, published, category_id')
-    .eq('published', true)
-
-  if (categoriaSeleccionada) {
-    cursosQuery = cursosQuery.eq('category_id', categoriaSeleccionada.id)
-  }
-
-  const { data: cursos, error } = await cursosQuery
-    .order('created_at', { ascending: true })
-
-  if (error) {
-    return (
-      <main className="max-w-6xl mx-auto px-4 py-12">
-        <h1 className="text-4xl font-black">Cursos</h1>
-        <p className="text-red-600 mt-4">
-          No se pudieron cargar los cursos.
-        </p>
-      </main>
-    )
-  }
-
-    const categoriasMap = new Map(
-      (categorias ?? []).map((categoria) => [categoria.id, categoria.name])
-    )
+  let cursosQuery = supabase.from('courses').select('id, title, slug, description, image_url, published, category_id').eq('published', true)
+  if (categoriaSeleccionada) cursosQuery = cursosQuery.eq('category_id', categoriaSeleccionada.id)
+  const { data: cursosData, error } = await cursosQuery.order('created_at')
+  const term = q?.trim().toLocaleLowerCase('es-MX')
+  const cursos = (cursosData ?? []).filter((curso) => !term || `${curso.title} ${curso.description ?? ''}`.toLocaleLowerCase('es-MX').includes(term))
+  const categoriasMap = new Map((categorias ?? []).map((item) => [item.id, item.name]))
 
   return (
-    <main className="max-w-6xl mx-auto px-4 py-12">
-      <div className="flex justify-between items-center mb-10">
+    <main className="chrvm-shell py-12 sm:py-16">
+      <p className="chrvm-eyebrow">Catálogo CHRVM</p>
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-5">
         <div>
-          <h1 className="text-4xl font-black mt-3">
-            Cursos
-          </h1>
-
-          <p className="text-slate-600 mt-2">
-            Explora nuestros cursos y comienza a aprender.
-          </p>
+          <h1 className="text-4xl font-black tracking-tight sm:text-6xl">Explora cursos</h1>
+          <p className="chrvm-muted mt-3 max-w-2xl text-lg">Encuentra una habilidad nueva y aprende paso a paso, desde cualquier dispositivo.</p>
         </div>
-
-        <Link
-          href="/login"
-          className="hidden sm:block bg-blue-600 text-white px-5 py-3 rounded-xl font-semibold"
-        >
-          Iniciar sesión
-        </Link>
+        <Link href="/mis-cursos" className="chrvm-secondary">Mi aprendizaje</Link>
       </div>
 
-              <div className="flex flex-wrap gap-3 mb-8">
-          <Link
-            href="/cursos"
-            className={`rounded-xl px-4 py-2 font-semibold transition ${
-              !categoria
-                ? 'bg-blue-600 text-white'
-                : 'border border-slate-300 text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            Todas
+      <form action="/cursos" className="chrvm-panel mt-9 flex flex-col gap-2 rounded-2xl p-2 sm:flex-row">
+        {categoria && <input type="hidden" name="categoria" value={categoria} />}
+        <input name="q" defaultValue={q ?? ''} placeholder="Buscar por tema: Java, Excel, inteligencia artificial…" className="chrvm-input border-0 bg-transparent shadow-none focus:shadow-none" />
+        <button type="submit" className="chrvm-primary shrink-0">Buscar</button>
+      </form>
+
+      <div className="mt-6 flex gap-2 overflow-x-auto pb-2">
+        <Link href={q ? `/cursos?q=${encodeURIComponent(q)}` : '/cursos'} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-black transition ${!categoria ? 'bg-cyan-400 text-slate-950' : 'border border-white/15 bg-white/5 text-slate-300 hover:border-cyan-300/50 hover:text-white'}`}>Todas</Link>
+        {(categorias ?? []).map((item) => (
+          <Link key={item.id} href={`/cursos?categoria=${item.slug}${q ? `&q=${encodeURIComponent(q)}` : ''}`} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-black transition ${categoria === item.slug ? 'bg-cyan-400 text-slate-950' : 'border border-white/15 bg-white/5 text-slate-300 hover:border-cyan-300/50 hover:text-white'}`}>
+            {item.name}
           </Link>
+        ))}
+      </div>
 
-          {(categorias ?? []).map((item) => (
-            <Link
-              key={item.id}
-              href={`/cursos?categoria=${item.slug}`}
-              className={`rounded-xl px-4 py-2 font-semibold transition ${
-                categoria === item.slug
-                  ? 'bg-blue-600 text-white'
-                  : 'border border-slate-300 text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              {item.name}
-            </Link>
-          ))}
-        </div>
-
-        {cursos && cursos.length === 0 ? (
-        <div className="border border-slate-200 rounded-2xl p-8 text-center">
-          <h2 className="text-2xl font-bold">
-            No hay cursos publicados
-          </h2>
-
-          <p className="text-slate-500 mt-2">
-            Próximamente habrá nuevos cursos disponibles.
-          </p>
-        </div>
+      {error ? (
+        <section className="chrvm-panel mt-10 rounded-3xl p-8 text-center">
+          <h2 className="text-2xl font-black">No se pudieron cargar los cursos</h2>
+          <p className="chrvm-muted mt-2">Inténtalo de nuevo en unos momentos.</p>
+        </section>
+      ) : cursos.length === 0 ? (
+        <section className="chrvm-panel mt-10 rounded-3xl p-10 text-center">
+          <p className="text-5xl font-black text-cyan-300">⌕</p>
+          <h2 className="mt-4 text-2xl font-black">No encontramos cursos con ese criterio</h2>
+          <p className="chrvm-muted mt-2">Prueba otra palabra o explora todas las categorías.</p>
+          <Link href="/cursos" className="chrvm-primary mt-6">Ver todo el catálogo</Link>
+        </section>
       ) : (
-        <div className="grid md:grid-cols-3 gap-6">
-          {cursos?.map((curso) => (
-            <article
-              key={curso.id}
-              className="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-sm hover:shadow-lg transition"
-            >
-              <div className="h-44 bg-slate-900">
-                {curso.image_url ? (
-                  <img
-                    src={curso.image_url}
-                    alt={curso.title}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="h-full flex items-center justify-center">
-                    <span className="text-white text-5xl font-black">
-                      C
-                    </span>
-                  </div>
-                )}
+        <section className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {cursos.map((curso) => (
+            <article key={curso.id} className="chrvm-panel group overflow-hidden rounded-3xl transition duration-300 hover:-translate-y-1 hover:border-cyan-300/40">
+              <div className="relative h-48 overflow-hidden bg-gradient-to-br from-blue-700 via-indigo-800 to-slate-950">
+                {curso.image_url ? <img src={curso.image_url} alt={curso.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <span className="flex h-full items-center justify-center text-8xl font-black text-white/20">C</span>}
+                <span className="absolute left-4 top-4 rounded-full bg-black/55 px-3 py-1 text-xs font-black uppercase tracking-wider text-cyan-200 backdrop-blur">{curso.category_id ? categoriasMap.get(curso.category_id) ?? 'Sin categoría' : 'Sin categoría'}</span>
               </div>
-
               <div className="p-6">
-                <span className="text-sm text-blue-600 font-semibold">
-                    {curso.category_id
-                      ? categoriasMap.get(curso.category_id) ?? 'Sin categoría'
-                      : 'Sin categoría'}
-
-                </span>
-
-                <h2 className="text-2xl font-bold mt-2">
-                  {curso.title}
-                </h2>
-
-                <p className="text-slate-600 mt-3">
-                  {curso.description}
-                </p>
-
-                <Link
-                  href={`/cursos/${curso.slug}`}
-                  className="block text-center bg-blue-600 hover:bg-blue-500 text-white rounded-xl py-3 mt-5 font-semibold"
-                >
-                  Ver curso
-                </Link>
+                <h2 className="text-2xl font-black leading-tight">{curso.title}</h2>
+                <p className="chrvm-muted mt-3 line-clamp-3 min-h-[4.5rem] leading-relaxed">{curso.description}</p>
+                <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-5 text-sm font-bold text-slate-300">
+                  <span>En línea</span><span className="text-amber-300">Constancia</span>
+                </div>
+                <Link href={`/cursos/${curso.slug}`} className="chrvm-primary mt-5 w-full">Ver curso →</Link>
               </div>
             </article>
           ))}
-        </div>
+        </section>
       )}
     </main>
   )

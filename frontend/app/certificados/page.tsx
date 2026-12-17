@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import AuthGuard from '@/components/AuthGuard'
 import { supabase } from '@/lib/supabase'
+import { mensajeError } from '@/lib/errors'
 
 type Certificate = {
   id: string
@@ -122,9 +123,7 @@ function CertificatesContent() {
       console.error('Error cargando certificados:', err)
 
       setError(
-        err instanceof Error
-          ? err.message
-          : 'No se pudieron cargar tus constancias.'
+        mensajeError(err, 'No se pudieron cargar tus constancias.')
       )
     } finally {
       setLoading(false)
@@ -177,9 +176,7 @@ function CertificatesContent() {
       console.error('Error solicitando certificado:', err)
 
       setError(
-        err instanceof Error
-          ? err.message
-          : 'No se pudo enviar la solicitud.'
+        mensajeError(err, 'No se pudo enviar la solicitud.')
       )
     } finally {
       setRequestingId(null)

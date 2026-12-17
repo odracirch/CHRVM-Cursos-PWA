@@ -5,6 +5,7 @@ import Link from 'next/link'
 import AuthGuard from '@/components/AuthGuard'
 import AdminBackButton from '@/components/AdminBackButton'
 import { supabase } from '@/lib/supabase'
+import { mensajeError } from '@/lib/errors'
 
 type Instructor = {
   id: string
@@ -68,9 +69,7 @@ function InstructorsContent() {
         console.error('Error cargando instructores:', err)
 
         setError(
-          err instanceof Error
-            ? err.message
-            : 'No se pudieron cargar los instructores.'
+          mensajeError(err, 'No se pudieron cargar los instructores.')
         )
       } finally {
         setLoading(false)

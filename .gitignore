@@ -1,16 +1,18 @@
-.env
-.env.*
-!.env.example
+# Dependencias y build
 node_modules/
 .next/
 out/
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-media/
-staticfiles/
-*.sqlite3
-.DS_Store
 coverage/
-.pytest_cache/
+tsconfig.tsbuildinfo
+
+# Secretos y entorno local (se conserva solo la plantilla)
+.env
+.env.*
+!.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Sistema y respaldos locales
+.DS_Store
+.tmp-backups/

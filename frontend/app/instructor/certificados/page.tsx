@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import AuthGuard from '@/components/AuthGuard'
 import { supabase } from '@/lib/supabase'
+import { mensajeError } from '@/lib/errors'
 
 type CertificateRequest = {
   id: string
@@ -111,9 +112,7 @@ function CertificadosContent() {
       console.error('Error cargando solicitudes:', err)
 
       setError(
-        err instanceof Error
-          ? err.message
-          : 'No se pudieron cargar las solicitudes.'
+        mensajeError(err, 'No se pudieron cargar las solicitudes.')
       )
     } finally {
       setLoading(false)
@@ -144,9 +143,7 @@ function CertificadosContent() {
       console.error('Error actualizando solicitud:', err)
 
       setError(
-        err instanceof Error
-          ? err.message
-          : 'No se pudo actualizar la solicitud.'
+        mensajeError(err, 'No se pudo actualizar la solicitud.')
       )
     } finally {
       setUpdatingId(null)

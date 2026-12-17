@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation'
 import AuthGuard from '@/components/AuthGuard'
 import AdminBackButton from '@/components/AdminBackButton'
 import { supabase } from '@/lib/supabase'
+import { mensajeError } from '@/lib/errors'
 
 type Option = {
   id: string
@@ -103,13 +104,13 @@ export default function Page() {
     }
 
     const formatted: Question[] = (questionsData ?? []).map(
-      (item: any) => ({
+      (item) => ({
         id: item.id,
         question: item.question,
         points: item.points,
         position: item.position,
         options: (item.evaluation_options ?? [])
-          .map((option: any) => ({
+          .map((option) => ({
             id: option.id,
             text: option.text,
             correct: option.correct,
@@ -301,9 +302,7 @@ export default function Page() {
       console.error('Error agregando pregunta:', error)
 
       setError(
-        error instanceof Error
-          ? error.message
-          : 'No se pudo agregar la pregunta.'
+        mensajeError(error, 'No se pudo agregar la pregunta.')
       )
     } finally {
       setSaving(false)
@@ -352,9 +351,7 @@ export default function Page() {
       console.error('Error eliminando pregunta:', error)
 
       setError(
-        error instanceof Error
-          ? error.message
-          : 'No se pudo eliminar la pregunta.'
+        mensajeError(error, 'No se pudo eliminar la pregunta.')
       )
     } finally {
       setSaving(false)
@@ -422,9 +419,7 @@ export default function Page() {
     } catch (error) {
       console.error('Error guardando pregunta:', error)
       setError(
-        error instanceof Error
-          ? error.message
-          : 'No se pudo guardar la pregunta.'
+        mensajeError(error, 'No se pudo guardar la pregunta.')
       )
     } finally {
       setSaving(false)

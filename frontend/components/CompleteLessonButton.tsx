@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { mensajeError } from '@/lib/errors'
 
 type Props = {
   lessonId: string
@@ -92,23 +93,18 @@ export default function CompleteLessonButton({
 
     setProgress(percentage)
 
-    const { error: enrollmentError } = await supabase
+    // El porcentaje oficial lo recalcula un trigger en Supabase a partir de
+    // lesson_progress. El navegador nunca escribe progress_percentage.
+    const { data: enrollment } = await supabase
       .from('enrollments')
-      .update({
-        progress_percentage: percentage,
-        completed: percentage >= 100,
-      })
+      .select('progress_percentage')
       .eq('user_id', user.id)
       .eq('course_id', courseId)
+      .maybeSingle()
 
-    if (enrollmentError) {
-      console.error(
-        'Error actualizando inscripción:',
-        enrollmentError
-      )
-      return
+    if (enrollment) {
+      setProgress(Number(enrollment.progress_percentage) || 0)
     }
-
   }
 
 
@@ -153,9 +149,7 @@ export default function CompleteLessonButton({
       console.error(error)
 
       setMessage(
-        error instanceof Error
-          ? error.message
-          : 'No se pudo completar la lección.'
+        mensajeError(error, 'No se pudo completar la lección.')
       )
     } finally {
       setLoading(false)

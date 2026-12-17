@@ -50,6 +50,13 @@ export default function SiteChrome({
               </Link>
 
               <Link
+                href="/cursos"
+                className="border border-slate-200 rounded-lg px-3 py-2 text-sm font-semibold whitespace-nowrap"
+              >
+                Cursos
+              </Link>
+
+              <Link
                 href={coursesHref}
                 className="border border-slate-200 rounded-lg px-3 py-2 text-sm font-semibold whitespace-nowrap"
               >

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
+import { mensajeError } from '@/lib/errors'
 
 export default function RecuperarPassword() {
   const [email, setEmail] = useState('')
@@ -26,7 +27,7 @@ export default function RecuperarPassword() {
       )
 
       if (error) {
-        throw new Error(error.message)
+        throw new Error(mensajeError(error))
       }
 
       setMessage(
@@ -36,9 +37,7 @@ export default function RecuperarPassword() {
       console.error('ERROR RECUPERANDO CONTRASEÑA:', error)
 
       setError(
-        error instanceof Error
-          ? error.message
-          : 'No se pudo procesar la solicitud.'
+        mensajeError(error, 'No se pudo procesar la solicitud.')
       )
     } finally {
       setLoading(false)

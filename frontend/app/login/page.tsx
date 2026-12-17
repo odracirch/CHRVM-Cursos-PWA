@@ -1,17 +1,21 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
+import { mensajeError } from '@/lib/errors'
 
-export default function Login() {
+function LoginForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [err, setErr] = useState('')
   const [loading, setLoading] = useState(false)
 
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const next = searchParams.get('next')
+  const safeNext = next?.startsWith('/') && !next.startsWith('//') ? next : null
 
   async function go(e: React.FormEvent) {
     e.preventDefault()
@@ -27,7 +31,7 @@ export default function Login() {
         })
 
       if (error) {
-        throw new Error(error.message)
+        throw new Error(mensajeError(error))
       }
 
       if (!data.session || !data.user) {
@@ -44,17 +48,12 @@ export default function Login() {
           .maybeSingle()
 
       if (profileError) {
-        throw new Error(profileError.message)
+        throw new Error(mensajeError(profileError))
       }
 
-      console.log(
-        'LOGIN COMPLETO:',
-        data.user.email,
-        'ROL:',
-        profile?.rol
-      )
-
-      if (profile?.rol === 'admin') {
+      if (safeNext) {
+        router.replace(safeNext)
+      } else if (profile?.rol === 'admin') {
         router.replace('/admin')
       } else if (profile?.rol === 'instructor') {
         router.replace('/instructor')
@@ -68,9 +67,7 @@ export default function Login() {
       )
 
       setErr(
-        error instanceof Error
-          ? error.message
-          : 'No se pudo iniciar sesión.'
+        mensajeError(error, 'No se pudo iniciar sesión.')
       )
     } finally {
       setLoading(false)
@@ -156,5 +153,14 @@ export default function Login() {
 
       </div>
     </div>
+  )
+}
+
+
+export default function Login() {
+  return (
+    <Suspense fallback={<div className="max-w-md mx-auto px-4 py-14 text-center">Cargando…</div>}>
+      <LoginForm />
+    </Suspense>
   )
 }

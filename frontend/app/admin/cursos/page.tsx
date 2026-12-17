@@ -4,6 +4,7 @@ import AuthGuard from '@/components/AuthGuard'
 import AdminBackButton from '@/components/AdminBackButton'
 import { supabase } from '@/lib/supabase'
 import { FormEvent, useEffect, useState } from 'react'
+import { mensajeError } from '@/lib/errors'
 
 type Course = {
   id: string
@@ -62,7 +63,7 @@ export default function Page() {
 
     if (error) {
       console.error(error)
-      setError(error.message)
+      setError(mensajeError(error))
       setCourses([])
     } else {
       setCourses(data ?? [])
@@ -79,7 +80,7 @@ export default function Page() {
 
     if (error) {
       console.error(error)
-      setError(error.message)
+      setError(mensajeError(error))
       setCategories([])
     } else {
       setCategories(data ?? [])
@@ -95,7 +96,7 @@ export default function Page() {
 
     if (error) {
       console.error(error)
-      setError(error.message)
+      setError(mensajeError(error))
       setInstructors([])
     } else {
       setInstructors(data ?? [])
@@ -168,7 +169,7 @@ export default function Page() {
 
     if (result.error) {
       console.error(result.error)
-      setError(result.error.message)
+      setError(mensajeError(result.error))
       setSaving(false)
       return
     }
@@ -190,7 +191,7 @@ export default function Page() {
 
     if (error) {
       console.error(error)
-      setError(error.message)
+      setError(mensajeError(error))
       return
     }
 
@@ -213,7 +214,7 @@ export default function Page() {
 
     if (error) {
       console.error(error)
-      setError(error.message)
+      setError(mensajeError(error))
       return
     }
 

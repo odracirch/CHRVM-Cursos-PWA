@@ -1,1 +1,41 @@
-import Link from 'next/link'; export default function CourseCard({c}:any){return <article className="card overflow-hidden"><div className="h-32 bg-gradient-to-br from-brand-600 to-indigo-700 flex items-center justify-center text-white text-4xl font-black">{c.title?.charAt(0)}</div><div className="p-5"><div className="text-xs text-brand-600 font-semibold">{c.category_name||'Curso'} · {c.level}</div><h3 className="font-bold text-lg mt-1">{c.title}</h3><p className="text-sm text-slate-600 mt-2 line-clamp-2">{c.short_description}</p><div className="text-xs text-slate-500 mt-3">{c.duration} h · {c.instructor_name}</div><Link href={`/cursos/${c.slug}`} className="block mt-4 text-center bg-slate-900 text-white rounded-lg py-2">Ver curso</Link></div></article>}
+import Link from 'next/link'
+
+type CourseCardData = {
+  title: string
+  slug: string
+  category_name?: string | null
+  level?: string | null
+  short_description?: string | null
+  duration?: number | string | null
+  instructor_name?: string | null
+}
+
+export default function CourseCard({ c }: { c: CourseCardData }) {
+  return (
+    <article className="card overflow-hidden">
+      <div className="flex h-32 items-center justify-center bg-gradient-to-br from-brand-600 to-indigo-700 text-4xl font-black text-white">
+        {c.title?.charAt(0)}
+      </div>
+      <div className="p-5">
+        <div className="text-xs font-semibold text-brand-600">
+          {c.category_name || 'Curso'}
+          {c.level ? ` · ${c.level}` : ''}
+        </div>
+        <h3 className="mt-1 text-lg font-bold">{c.title}</h3>
+        <p className="mt-2 line-clamp-2 text-sm text-slate-600">
+          {c.short_description}
+        </p>
+        <div className="mt-3 text-xs text-slate-500">
+          {c.duration ? `${c.duration} h` : ''}
+          {c.instructor_name ? ` · ${c.instructor_name}` : ''}
+        </div>
+        <Link
+          href={`/cursos/${c.slug}`}
+          className="mt-4 block rounded-lg bg-slate-900 py-2 text-center text-white"
+        >
+          Ver curso
+        </Link>
+      </div>
+    </article>
+  )
+}

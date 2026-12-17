@@ -1,6 +1,6 @@
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
-import { supabase } from '@/lib/supabase'
+import { notFound, redirect } from 'next/navigation'
+import { createSupabaseServerClient } from '@/lib/supabase-server'
 import CompleteLessonButton from '@/components/CompleteLessonButton'
 
 export const dynamic = 'force-dynamic'
@@ -14,6 +14,14 @@ export default async function LessonPage({
   }>
 }) {
   const { id, lesson } = await params
+  const supabase = await createSupabaseServerClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    redirect(`/login?next=/curso/${id}/leccion/${lesson}`)
+  }
 
   const { data: leccion, error } = await supabase
     .from('lessons')
@@ -58,6 +66,36 @@ export default async function LessonPage({
 
   if (!curso || curso.id !== id) {
     notFound()
+  }
+
+  const [{ data: profile }, { data: enrollment }] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('rol, activo')
+      .eq('id', user.id)
+      .maybeSingle(),
+    supabase
+      .from('enrollments')
+      .select('id')
+      .eq('user_id', user.id)
+      .eq('course_id', curso.id)
+      .maybeSingle(),
+  ])
+
+  const { data: courseOwner } = await supabase
+    .from('courses')
+    .select('instructor_id')
+    .eq('id', curso.id)
+    .maybeSingle()
+
+  const canAccess =
+    profile?.activo !== false &&
+    (Boolean(enrollment) ||
+      profile?.rol === 'admin' ||
+      courseOwner?.instructor_id === user.id)
+
+  if (!canAccess) {
+    redirect(`/cursos`)
   }
 
   const { data: modulosCurso, error: modulosError } = await supabase

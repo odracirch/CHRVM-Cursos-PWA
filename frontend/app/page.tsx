@@ -24,6 +24,13 @@ export default function Home() {
 
             <div className="flex items-center gap-2">
               <Link
+                href="/cursos"
+                className="rounded-xl px-3 sm:px-5 py-2.5 text-sm font-bold text-blue-700 hover:bg-blue-50 transition"
+              >
+                Cursos
+              </Link>
+
+              <Link
                 href="/login"
                 className="rounded-xl border-2 border-slate-900 px-3 sm:px-5 py-2.5 text-sm font-bold text-slate-900 hover:bg-slate-50 transition"
               >
@@ -127,35 +134,26 @@ export default function Home() {
         {/* MI APRENDIZAJE */}
         <section className="pb-8">
           <div className="rounded-2xl border-2 border-slate-900 bg-[#f8f3e8] p-5 sm:p-7">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-2xl sm:text-3xl font-black text-slate-950">
-                  Mi aprendizaje
-                </h2>
-
-                <p className="mt-2 text-base sm:text-lg text-slate-700">
-                  Progreso actual · 40% completado
-                </p>
-              </div>
-
-              <div className="text-2xl text-amber-600">
-                🔖
-              </div>
-            </div>
-
-            {/* BARRA */}
-            <div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-200">
-              <div className="h-full w-[40%] rounded-full bg-amber-500" />
-            </div>
-
-            <p className="mt-3 text-sm sm:text-base text-slate-700">
-              4 de 12 lecciones completadas
+            <h2 className="text-2xl sm:text-3xl font-black text-slate-950">
+              Mi aprendizaje
+            </h2>
+            <p className="mt-2 text-base sm:text-lg text-slate-700">
+              Inicia sesión para ver tus cursos inscritos y tu progreso real,
+              o explora el catálogo público.
             </p>
-
-            <div className="mt-4">
-              <p className="font-black text-slate-950">
-                Introducción a la Programación
-              </p>
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/mis-cursos"
+                className="rounded-xl bg-blue-700 px-5 py-3 text-center font-black text-white hover:bg-blue-600 transition"
+              >
+                Ver mis cursos
+              </Link>
+              <Link
+                href="/cursos"
+                className="rounded-xl border-2 border-slate-900 bg-white px-5 py-3 text-center font-black text-slate-950 hover:bg-slate-50 transition"
+              >
+                Explorar cursos
+              </Link>
             </div>
           </div>
         </section>
@@ -163,7 +161,7 @@ export default function Home() {
         {/* CONTINUAR APRENDIENDO */}
         <section className="pb-16">
           <Link
-            href="/cursos"
+            href="/mis-cursos"
             className="block w-full rounded-xl border-2 border-slate-900 bg-white py-4 text-center text-lg font-black text-slate-950 hover:bg-slate-50 transition"
           >
             Continuar aprendiendo

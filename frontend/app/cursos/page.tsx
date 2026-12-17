@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase'
+import { createSupabaseServerClient } from '@/lib/supabase-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,6 +9,7 @@ export default async function CursosPage({
   searchParams: Promise<{ categoria?: string }>
 }) {
   const { categoria } = await searchParams
+  const supabase = await createSupabaseServerClient()
   const { data: categorias } = await supabase
     .from('courses_category')
     .select('id, name, slug')

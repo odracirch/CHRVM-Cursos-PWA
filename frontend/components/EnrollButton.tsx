@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import { mensajeError } from '@/lib/errors'
 
 type Props = {
   courseId: string
@@ -72,9 +73,7 @@ export default function EnrollButton({ courseId }: Props) {
         console.error('No se pudo consultar la inscripción:', err)
 
         setError(
-          err instanceof Error
-            ? err.message
-            : 'No se pudo consultar la inscripción.'
+          mensajeError(err, 'No se pudo consultar la inscripción.')
         )
       } finally {
         setChecking(false)
@@ -152,9 +151,7 @@ export default function EnrollButton({ courseId }: Props) {
       console.error('Error al inscribirse:', err)
 
       setError(
-        err instanceof Error
-          ? err.message
-          : 'No se pudo realizar la inscripción.'
+        mensajeError(err, 'No se pudo realizar la inscripción.')
       )
     } finally {
       setLoading(false)

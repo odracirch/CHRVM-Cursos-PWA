@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import AuthGuard from '@/components/AuthGuard'
 import AdminBackButton from '@/components/AdminBackButton'
 import { supabase } from '@/lib/supabase'
+import { mensajeError } from '@/lib/errors'
 
 type Profile = {
   id: string
@@ -42,7 +43,7 @@ export default function Page() {
 
       if (error) {
         console.error('Error cargando usuarios:', error)
-        setError(error.message)
+        setError(mensajeError(error))
         setLoading(false)
         return
       }
@@ -65,7 +66,7 @@ export default function Page() {
 
     if (error) {
       console.error('Error cambiando rol:', error)
-      setError(error.message)
+      setError(mensajeError(error))
       setActionLoading('')
       return
     }
@@ -90,7 +91,7 @@ export default function Page() {
 
     if (error) {
       console.error('Error cambiando estado:', error)
-      setError(error.message)
+      setError(mensajeError(error))
       setActionLoading('')
       return
     }
@@ -157,9 +158,7 @@ export default function Page() {
       console.error('Error eliminando usuario:', error)
 
       setError(
-        error instanceof Error
-          ? error.message
-          : 'No se pudo eliminar el usuario.'
+        mensajeError(error, 'No se pudo eliminar el usuario.')
       )
     } finally {
       setActionLoading('')

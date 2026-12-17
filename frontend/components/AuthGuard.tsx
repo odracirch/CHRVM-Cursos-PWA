@@ -103,7 +103,7 @@ export default function AuthGuard({
     return () => {
       active = false
     }
-  }, [router])
+  }, [router, roles])
 
   if (checking || !ok) {
     return (

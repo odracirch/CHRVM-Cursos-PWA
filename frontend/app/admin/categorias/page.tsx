@@ -4,6 +4,7 @@ import AuthGuard from '@/components/AuthGuard'
 import AdminBackButton from '@/components/AdminBackButton'
 import { supabase } from '@/lib/supabase'
 import { FormEvent, useEffect, useState } from 'react'
+import { mensajeError } from '@/lib/errors'
 
 type Category = {
   id: number
@@ -38,7 +39,7 @@ export default function Page() {
 
     if (error) {
       console.error(error)
-      setError(error.message)
+      setError(mensajeError(error))
     } else {
       setCategories(data ?? [])
     }
@@ -93,7 +94,7 @@ export default function Page() {
           .eq('id', editingId)
 
         if (error) {
-          throw new Error(error.message)
+          throw new Error(mensajeError(error))
         }
       } else {
         const { error } = await supabase
@@ -105,7 +106,7 @@ export default function Page() {
           })
 
         if (error) {
-          throw new Error(error.message)
+          throw new Error(mensajeError(error))
         }
       }
 
@@ -114,9 +115,7 @@ export default function Page() {
     } catch (error) {
       console.error(error)
       setError(
-        error instanceof Error
-          ? error.message
-          : 'No se pudo guardar la categoría.'
+        mensajeError(error, 'No se pudo guardar la categoría.')
       )
     } finally {
       setSaving(false)
@@ -141,7 +140,7 @@ export default function Page() {
 
     if (error) {
       console.error(error)
-      setError(error.message)
+      setError(mensajeError(error))
       return
     }
 

@@ -1,105 +1,158 @@
-# CHRVM Cursos
+# CHRVM Cursos — versión comercial (fase 1)
 
-Plataforma LMS full-stack para publicar cursos, administrar instructores y alumnos, controlar progreso, evaluaciones y certificados verificables.
+Plataforma LMS para una academia en línea, construida con herramientas gratuitas:
 
-## Arquitectura
-- Frontend: Next.js 15 + React + TypeScript + App Router + Tailwind CSS + PWA.
-- Backend: Python + Django 5.2 + Django REST Framework + SimpleJWT + Gunicorn.
-- Base de datos: PostgreSQL. Docker para desarrollo; `DATABASE_URL` para producción.
-- Almacenamiento: filesystem local por defecto, abstraído mediante Django Storage para migrar posteriormente a S3/Supabase Storage/Cloudinary.
+- **Frontend:** Next.js, React, TypeScript y Tailwind CSS (`frontend/`)
+- **Autenticación y base de datos:** Supabase Auth + Postgres con RLS
+- **Despliegue:** Vercel
+- **PWA:** manifest y service worker básico
 
-## Requisitos
-- Docker Desktop para la ruta recomendada.
-- Alternativamente Python 3.12+ y Node.js 20+ para ejecutar servicios por separado.
+Incluye catálogo público, registro e inicio de sesión, paneles de estudiante,
+instructor y administrador, cursos/módulos/lecciones, inscripciones, progreso,
+evaluaciones con RPC en servidor y constancias verificables por folio.
 
-## Inicio rápido con Docker
-1. Copia `.env.example` como `.env`.
-2. Ejecuta `docker compose up --build`.
-3. Abre http://localhost:3000.
-4. API: http://localhost:8000/api/ y health: http://localhost:8000/health/.
-5. Admin Django: http://localhost:8000/admin/.
+> **Estado:** paquete comercial en preparación. Antes de venderlo o abrirlo a
+> alumnos reales hay que probar una instalación limpia completa y contrastar el
+> SQL con la auditoría del Supabase existente. Ver `INFORME-ENTREGA.md`.
 
-El contenedor backend ejecuta migraciones y `seed` al arrancar. Las credenciales de desarrollo se leen de variables de entorno.
+## Limitaciones conocidas de esta fase
 
-## Usuarios seed
-Configura en `.env`:
-- `SEED_ADMIN_EMAIL`
-- `SEED_ADMIN_PASSWORD`
-- `SEED_INSTRUCTOR_EMAIL`
-- `SEED_INSTRUCTOR_PASSWORD`
-- `SEED_STUDENT_EMAIL`
-- `SEED_STUDENT_PASSWORD`
+- No incluye pasarela de pagos, precios, cupones ni suscripciones.
+- El video se reproduce desde `video_url`; no incluye subida/transcodificación,
+  URLs firmadas ni DRM. Un enlace de video compartido puede redistribuirse.
+- La PWA no garantiza cursos ni progreso sin conexión.
+- No incluye cursos, alumnos, cuentas, contraseñas ni llaves de ningún cliente.
+- Los planes gratuitos de Supabase/Vercel tienen límites y condiciones propios;
+  Supabase Free puede pausar proyectos con poca actividad.
 
-Las contraseñas no están incluidas en el código.
+## Estructura
 
-## Desarrollo sin Docker
-### Backend
-```bash
-cd backend
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# Linux/macOS: source .venv/bin/activate
-pip install -r requirements.txt
-python manage.py migrate
-python manage.py seed
-python manage.py runserver
+```text
+.
+├── frontend/                 # Aplicación Next.js (raíz para Vercel)
+│   ├── app/                  # Rutas estudiante/instructor/admin
+│   ├── components/
+│   ├── lib/                  # Clientes Supabase y mensajes de error
+│   └── public/               # Manifest, icono y service worker
+├── supabase/
+│   ├── config.toml
+│   ├── migrations/           # Esquema, RLS, triggers y RPC reproducibles
+│   └── seed.sql              # Categorías de ejemplo opcionales
+├── .env.example              # Plantilla sin secretos
+├── LICENCIA-COMERCIAL.md     # Borrador de licencia no exclusiva
+└── INFORME-ENTREGA.md        # Cambios, pruebas, riesgos y pasos de despliegue
 ```
 
-### Frontend
+## Instalación en un Supabase nuevo
+
+1. Crea un proyecto nuevo en Supabase.
+2. En **SQL Editor**, ejecuta completo:
+   `supabase/migrations/20261216000100_chrvm_initial_schema.sql`
+3. Opcional: ejecuta `supabase/seed.sql` para categorías de ejemplo.
+4. En **Authentication → URL Configuration** configura:
+   - Site URL: tu dominio de Vercel, por ejemplo `https://tu-sitio.vercel.app`
+   - Redirect URL: `https://tu-sitio.vercel.app/auth/callback`
+   - Para desarrollo local agrega también `http://localhost:3000/auth/callback`.
+5. En **Project Settings → API** copia la URL del proyecto, la llave
+   publicable/anon y, solo para el servidor, la llave `service_role`.
+
+### Primer administrador
+
+1. Regístrate desde la aplicación con el correo que será administrador.
+2. Confirma el correo si Supabase lo solicita.
+3. En SQL Editor, sustituye el correo de ejemplo por el tuyo y ejecuta una vez:
+
+```sql
+update public.profiles
+set rol = 'admin', activo = true
+where email = 'admin@ejemplo.com';
+```
+
+No compartas contraseñas ni la llave `service_role` por chat, correo o GitHub.
+
+### Proyecto Supabase ya existente
+
+No apliques la migración a ciegas. Primero respalda y audita tablas, columnas,
+políticas RLS, funciones RPC, triggers, constraints, permisos y buckets.
+La migración está inferida del frontend y pensada para instalación nueva; en un
+proyecto existente puede requerir una migración de reconciliación.
+
+## Variables de entorno
+
+Copia `.env.example` como `frontend/.env.local` para desarrollo local:
+
+```bash
+cp .env.example frontend/.env.local
+```
+
+Completa:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://TU-PROYECTO.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=TU_LLAVE_PUBLICABLE
+SUPABASE_SERVICE_ROLE_KEY=TU_LLAVE_SECRETA_SOLO_SERVIDOR
+```
+
+La llave publicable puede estar en el navegador; la seguridad depende de RLS.
+`SUPABASE_SERVICE_ROLE_KEY` solo debe existir en el servidor/Vercel.
+
+## Desarrollo local o Termux
+
+Requiere Node.js 20 o superior.
+
 ```bash
 cd frontend
-npm install
+npm ci --ignore-scripts
 npm run dev
 ```
 
-Define `NEXT_PUBLIC_API_URL=http://localhost:8000`.
+Comprobaciones:
 
-## PostgreSQL
-En local, Docker crea PostgreSQL automáticamente. Para producción, coloca una URL PostgreSQL estándar en `DATABASE_URL`, por ejemplo la URL entregada por un proveedor PostgreSQL compatible. Django no depende de APIs propietarias de Supabase.
-
-## GitHub
 ```bash
-git init
-git add .
-git commit -m "Initial CHRVM Cursos"
-git branch -M main
-git remote add origin TU_REPOSITORIO
- git push -u origin main
+npm run typecheck
+npm run lint
+npm run build
 ```
 
-Nunca subas `.env`, secretos, tokens ni credenciales.
+## Despliegue en Vercel
 
-## Netlify
-Configura el repositorio apuntando a `frontend/` o usa el directorio raíz según la configuración del sitio. `netlify.toml` incluye el build de Next.js. Define `NEXT_PUBLIC_API_URL` en variables de entorno del sitio.
+1. Sube este proyecto a un repositorio **privado** de GitHub.
+2. En Vercel importa el repositorio.
+3. Configura **Root Directory** como `frontend`.
+4. Framework: Next.js. Build command: `npm run build`.
+5. Agrega las tres variables de entorno anteriores en Production y, si las
+   necesitas, en Preview/Development con un Supabase separado de pruebas.
+6. Despliega y actualiza en Supabase la Site URL y Redirect URL con el dominio
+   final de Vercel.
+7. Prueba registro, confirmación de correo, login por rol, catálogo,
+   inscripción, lección, progreso, evaluación y constancia.
 
-El backend se despliega como contenedor Django/Gunicorn en cualquier proveedor compatible con Docker. `render.yaml` queda incluido como configuración compatible con proveedores que acepten Blueprints; si un proveedor cambia sus planes, Docker sigue siendo el método portable.
+## Docker (opcional)
 
-## CORS y CSRF
-En producción define:
-- `CORS_ALLOWED_ORIGINS=https://tu-sitio.netlify.app`
-- `CSRF_TRUSTED_ORIGINS=https://tu-sitio.netlify.app`
-- `ALLOWED_HOSTS=tu-backend.example.com`
+La imagen usa salida `standalone` de Next.js. Las variables públicas se
+incrustan durante el build; la llave secreta se pasa solo al ejecutar:
 
-## PWA
-La aplicación incluye manifest, service worker básico, iconos SVG y estrategia offline mínima. Las páginas que requieren API muestran estado de conexión; no se inventa información offline.
-
-## Pruebas
 ```bash
-cd backend
-python manage.py test
+cd frontend
+docker build \
+  --build-arg NEXT_PUBLIC_SUPABASE_URL=https://TU-PROYECTO.supabase.co \
+  --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=TU_LLAVE_PUBLICABLE \
+  -t chrvm-cursos .
+docker run --rm -p 3000:3000 \
+  -e SUPABASE_SERVICE_ROLE_KEY=TU_LLAVE_SECRETA_SOLO_SERVIDOR \
+  chrvm-cursos
 ```
 
-## Migraciones
-```bash
-python manage.py makemigrations
-python manage.py migrate
-```
+## Seguridad
 
-En despliegue, `entrypoint.sh` ejecuta `migrate` automáticamente.
+- RLS limita cursos, módulos y lecciones por inscripción, instructor o admin.
+- Las preguntas se entregan por RPC sin marcar respuestas correctas.
+- `submit_evaluation` califica en la base de datos y limita a 3 intentos.
+- El progreso oficial lo recalcula un trigger desde `lesson_progress`.
+- La ruta administrativa de eliminación valida sesión y rol admin en servidor.
+- Aun así, la seguridad final depende de aplicar y auditar el SQL real.
 
-## Migración futura
-La aplicación mantiene separadas la lógica de dominio, base de datos y almacenamiento. Puedes mover PostgreSQL, media y el backend a infraestructura de pago sin cambiar los modelos ni la interfaz principal.
+## Licencia
 
-
-## Estado de los servicios gratuitos (revisado el 24-08-2026)
-Para el arranque sin pago, la combinación recomendada es **Netlify para frontend + Render Free para backend + Supabase Free para PostgreSQL**. Supabase muestra actualmente un plan Free de $0 con PostgreSQL de 500 MB y pausa por inactividad; Render mantiene servicios web Free, aunque sus instancias Free se duermen tras inactividad y su PostgreSQL Free expira a los 30 días, por lo que este proyecto usa PostgreSQL externo (por ejemplo Supabase) para evitar esa limitación. Render indica además que el Free está orientado a pruebas/hobby y no a aplicaciones de producción. Koyeb conserva una instancia web Free, pero sus condiciones actuales incluyen limitaciones y su documentación de facturación exige atención a la configuración de la organización; por eso no se toma como dependencia principal.
+Consulta `LICENCIA-COMERCIAL.md`. Es un borrador para venta de copias no
+exclusivas y no sustituye asesoría legal.

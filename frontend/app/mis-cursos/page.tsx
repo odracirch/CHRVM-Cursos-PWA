@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import { mensajeError } from '@/lib/errors'
 
 type Course = {
   id: string
@@ -21,6 +23,7 @@ type Enrollment = {
 }
 
 export default function MisCursosPage() {
+  const router = useRouter()
   const [courses, setCourses] = useState<Enrollment[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -36,12 +39,8 @@ export default function MisCursosPage() {
           error: userError,
         } = await supabase.auth.getUser()
 
-        if (userError) {
-          throw userError
-        }
-
-        if (!user) {
-          window.location.href = '/login'
+        if (userError || !user) {
+          router.replace('/login?next=/mis-cursos')
           return
         }
 
@@ -99,9 +98,7 @@ export default function MisCursosPage() {
         console.error(err)
 
         setError(
-          err instanceof Error
-            ? err.message
-            : 'Ocurrió un error al cargar tus cursos.'
+          mensajeError(err, 'Ocurrió un error al cargar tus cursos.')
         )
       } finally {
         setLoading(false)
@@ -109,7 +106,7 @@ export default function MisCursosPage() {
     }
 
     loadCourses()
-  }, [])
+  }, [router])
 
   return (
     <main className="max-w-6xl mx-auto px-4 py-10">

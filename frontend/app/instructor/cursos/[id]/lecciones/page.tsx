@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation'
 import AuthGuard from '@/components/AuthGuard'
 import { supabase } from '@/lib/supabase'
 import { FormEvent, useEffect, useState } from 'react'
+import { mensajeError } from '@/lib/errors'
 
 type Course = {
   id: string
@@ -65,7 +66,7 @@ export default function Page() {
       .single()
 
     if (courseError) {
-      setError(courseError.message)
+      setError(mensajeError(courseError))
       setLoading(false)
       return
     }
@@ -79,7 +80,7 @@ export default function Page() {
       .order('position', { ascending: true })
 
     if (moduleError) {
-      setError(moduleError.message)
+      setError(mensajeError(moduleError))
       setLoading(false)
       return
     }
@@ -103,7 +104,7 @@ export default function Page() {
       .order('position', { ascending: true })
 
     if (lessonError) {
-      setError(lessonError.message)
+      setError(mensajeError(lessonError))
       setLessons([])
     } else {
       setLessons(lessonData ?? [])
@@ -206,7 +207,7 @@ export default function Page() {
 
     if (result.error) {
       console.error(result.error)
-      setError(result.error.message)
+      setError(mensajeError(result.error))
       setSaving(false)
       return
     }
@@ -234,7 +235,7 @@ export default function Page() {
 
     if (error) {
       console.error(error)
-      setError(error.message)
+      setError(mensajeError(error))
       return
     }
 
@@ -256,7 +257,7 @@ export default function Page() {
       .eq('id', lesson.id)
 
     if (error) {
-      setError(error.message)
+      setError(mensajeError(error))
       return
     }
 

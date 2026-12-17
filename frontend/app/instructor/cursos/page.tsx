@@ -4,6 +4,7 @@ import Link from 'next/link'
 import AuthGuard from '@/components/AuthGuard'
 import { supabase } from '@/lib/supabase'
 import { useEffect, useState } from 'react'
+import { mensajeError } from '@/lib/errors'
 
 type Course = {
   id: string
@@ -45,7 +46,7 @@ export default function Page() {
 
       if (error) {
         console.error(error)
-        setError(error.message)
+        setError(mensajeError(error))
         setCourses([])
       } else {
         setCourses(data ?? [])

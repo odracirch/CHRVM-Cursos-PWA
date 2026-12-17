@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import AuthGuard from '@/components/AuthGuard'
 import AdminBackButton from '@/components/AdminBackButton'
 import { supabase } from '@/lib/supabase'
+import { mensajeError } from '@/lib/errors'
 
 type Course = {
   id: string
@@ -144,9 +145,7 @@ function StatisticsContent() {
         console.error('Error cargando estadísticas:', err)
 
         setError(
-          err instanceof Error
-            ? err.message
-            : 'No se pudieron cargar las estadísticas.'
+          mensajeError(err, 'No se pudieron cargar las estadísticas.')
         )
       } finally {
         setLoading(false)

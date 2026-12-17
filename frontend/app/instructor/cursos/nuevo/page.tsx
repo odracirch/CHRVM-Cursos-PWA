@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AuthGuard from '@/components/AuthGuard'
 import { supabase } from '@/lib/supabase'
+import { mensajeError } from '@/lib/errors'
 
 type Category = {
   id: string
@@ -24,10 +25,6 @@ function NuevoCursoPage() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
-  useEffect(() => {
-    loadCategories()
-  }, [])
-
   async function loadCategories() {
     setLoadingCategories(true)
 
@@ -37,13 +34,17 @@ function NuevoCursoPage() {
       .order('name')
 
     if (error) {
-      setError(error.message)
+      setError(mensajeError(error))
     } else {
       setCategories(data ?? [])
     }
 
     setLoadingCategories(false)
   }
+
+  useEffect(() => {
+    loadCategories()
+  }, [])
 
   function createSlug(value: string) {
     return value
@@ -105,7 +106,7 @@ function NuevoCursoPage() {
         .single()
 
       if (insertError) {
-        throw new Error(insertError.message)
+        throw new Error(mensajeError(insertError))
       }
 
       setSuccess('Curso creado correctamente.')
@@ -117,9 +118,7 @@ function NuevoCursoPage() {
       }
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : 'No se pudo crear el curso.'
+        mensajeError(err, 'No se pudo crear el curso.')
       )
     } finally {
       setLoading(false)

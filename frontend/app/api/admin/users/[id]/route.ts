@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { supabaseAdmin } from '@/lib/supabase-admin'
+import { getSupabaseAdmin } from '@/lib/supabase-admin'
 
 type RouteContext = {
   params: Promise<{ id: string }>
@@ -45,6 +45,8 @@ export async function DELETE(
         { status: 401 }
       )
     }
+
+    const supabaseAdmin = getSupabaseAdmin()
 
     // Verificar administrador activo
     const { data: profile, error: profileError } = await supabaseAdmin
